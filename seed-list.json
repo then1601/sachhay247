@@ -1,0 +1,320 @@
+[
+  {
+    "slug": "truyen-kieu",
+    "title": "Truyện Kiều",
+    "author": "Nguyễn Du",
+    "category": "Văn học Việt Nam",
+    "source_type": "wikisource",
+    "wikisource_title": "Truyện Kiều",
+    "stripHan": true,
+    "query_vi": "Truyện Kiều Nguyễn Du"
+  },
+  {
+    "slug": "so-do",
+    "title": "Số Đỏ",
+    "author": "Vũ Trọng Phụng",
+    "category": "Văn học Việt Nam",
+    "source_type": "wikisource",
+    "wikisource_title": "Số đỏ",
+    "query_vi": "Số Đỏ Vũ Trọng Phụng"
+  },
+  {
+    "slug": "tat-den",
+    "title": "Tắt Đèn",
+    "author": "Ngô Tất Tố",
+    "category": "Văn học Việt Nam",
+    "source_type": "wikisource",
+    "wikisource_title": "Tắt đèn",
+    "query_vi": "Tắt Đèn Ngô Tất Tố"
+  },
+  {
+    "slug": "chi-pheo",
+    "title": "Chí Phèo",
+    "author": "Nam Cao",
+    "category": "Văn học Việt Nam",
+    "source_type": "wikisource",
+    "wikisource_title": "Chí Phèo",
+    "query_vi": "Chí Phèo Nam Cao"
+  },
+  {
+    "slug": "lao-hac",
+    "title": "Lão Hạc",
+    "author": "Nam Cao",
+    "category": "Văn học Việt Nam",
+    "source_type": "wikisource",
+    "wikisource_title": "Lão Hạc",
+    "query_vi": "Lão Hạc Nam Cao"
+  },
+  {
+    "slug": "luc-van-tien",
+    "title": "Lục Vân Tiên",
+    "author": "Nguyễn Đình Chiểu",
+    "category": "Văn học Việt Nam",
+    "source_type": "wikisource",
+    "wikisource_title": "Lục Vân Tiên",
+    "stripHan": true,
+    "query_vi": "Lục Vân Tiên Nguyễn Đình Chiểu"
+  },
+  {
+    "slug": "chinh-phu-ngam",
+    "title": "Chinh Phụ Ngâm Khúc",
+    "author": "Đặng Trần Côn & Đoàn Thị Điểm",
+    "category": "Văn học Việt Nam",
+    "source_type": "wikisource",
+    "wikisource_title": "Chinh phụ ngâm khúc",
+    "stripHan": true,
+    "query_vi": "Chinh Phụ Ngâm"
+  },
+  {
+    "slug": "pride-and-prejudice",
+    "title": "Kiêu Hãnh và Định Kiến (Pride and Prejudice)",
+    "author": "Jane Austen",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 1342,
+    "query_vi": "Kiêu Hãnh và Định Kiến Jane Austen"
+  },
+  {
+    "slug": "les-miserables",
+    "title": "Những Người Khốn Khổ (Les Misérables)",
+    "author": "Victor Hugo",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 135,
+    "query_vi": "Những Người Khốn Khổ Victor Hugo"
+  },
+  {
+    "slug": "crime-and-punishment",
+    "title": "Tội Ác và Trừng Phạt (Crime and Punishment)",
+    "author": "Fyodor Dostoevsky",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 2554,
+    "query_vi": "Tội Ác và Trừng Phạt Dostoevsky"
+  },
+  {
+    "slug": "the-great-gatsby",
+    "title": "Gatsby Vĩ Đại (The Great Gatsby)",
+    "author": "F. Scott Fitzgerald",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 64317,
+    "query_vi": "Gatsby Vĩ Đại Fitzgerald"
+  },
+  {
+    "slug": "frankenstein",
+    "title": "Frankenstein",
+    "author": "Mary Shelley",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 84,
+    "query_vi": "Frankenstein Mary Shelley"
+  },
+  {
+    "slug": "jane-eyre",
+    "title": "Jane Eyre",
+    "author": "Charlotte Brontë",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 1260,
+    "query_vi": "Jane Eyre Charlotte Bronte"
+  },
+  {
+    "slug": "wuthering-heights",
+    "title": "Đồi Gió Hú (Wuthering Heights)",
+    "author": "Emily Brontë",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 768,
+    "query_vi": "Đồi Gió Hú Emily Bronte"
+  },
+  {
+    "slug": "don-quixote",
+    "title": "Don Quixote",
+    "author": "Miguel de Cervantes",
+    "category": "Văn học Kinh điển",
+    "source_type": "gutenberg",
+    "gutenberg_id": 996,
+    "query_vi": "Don Quixote Cervantes"
+  },
+  {
+    "slug": "sherlock-holmes",
+    "title": "Những Cuộc Phiêu Lưu Của Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "category": "Trinh thám - Phiêu lưu",
+    "source_type": "gutenberg",
+    "gutenberg_id": 1661,
+    "query_vi": "Sherlock Holmes Arthur Conan Doyle"
+  },
+  {
+    "slug": "count-of-monte-cristo",
+    "title": "Bá Tước Monte Cristo (The Count of Monte Cristo)",
+    "author": "Alexandre Dumas",
+    "category": "Trinh thám - Phiêu lưu",
+    "source_type": "gutenberg",
+    "gutenberg_id": 1184,
+    "query_vi": "Bá Tước Monte Cristo Alexandre Dumas"
+  },
+  {
+    "slug": "twenty-thousand-leagues",
+    "title": "Hai Vạn Dặm Dưới Đáy Biển",
+    "author": "Jules Verne",
+    "category": "Trinh thám - Phiêu lưu",
+    "source_type": "gutenberg",
+    "gutenberg_id": 164,
+    "query_vi": "Hai Vạn Dặm Dưới Đáy Biển Jules Verne"
+  },
+  {
+    "slug": "dracula",
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "category": "Trinh thám - Phiêu lưu",
+    "source_type": "gutenberg",
+    "gutenberg_id": 345,
+    "query_vi": "Dracula Bram Stoker"
+  },
+  {
+    "slug": "moby-dick",
+    "title": "Moby-Dick (Cá Voi Trắng)",
+    "author": "Herman Melville",
+    "category": "Trinh thám - Phiêu lưu",
+    "source_type": "gutenberg",
+    "gutenberg_id": 2701,
+    "query_vi": "Moby Dick Herman Melville"
+  },
+  {
+    "slug": "treasure-island",
+    "title": "Đảo Giấu Vàng (Treasure Island)",
+    "author": "Robert Louis Stevenson",
+    "category": "Trinh thám - Phiêu lưu",
+    "source_type": "gutenberg",
+    "gutenberg_id": 120,
+    "query_vi": "Đảo Giấu Vàng Stevenson"
+  },
+  {
+    "slug": "wealth-of-nations",
+    "title": "Của Cải Của Các Dân Tộc (The Wealth of Nations)",
+    "author": "Adam Smith",
+    "category": "Kinh tế",
+    "source_type": "gutenberg",
+    "gutenberg_id": 3300,
+    "query_vi": "Của Cải Của Các Dân Tộc Adam Smith"
+  },
+  {
+    "slug": "the-art-of-war",
+    "title": "Binh Pháp Tôn Tử (The Art of War)",
+    "author": "Tôn Tử (Sun Tzu)",
+    "category": "Kinh tế",
+    "source_type": "gutenberg",
+    "gutenberg_id": 132,
+    "query_vi": "Binh Pháp Tôn Tử"
+  },
+  {
+    "slug": "the-prince",
+    "title": "Quân Vương (The Prince)",
+    "author": "Niccolò Machiavelli",
+    "category": "Kinh tế",
+    "source_type": "gutenberg",
+    "gutenberg_id": 1232,
+    "query_vi": "Quân Vương Machiavelli"
+  },
+  {
+    "slug": "benjamin-franklin",
+    "title": "Tự Truyện Benjamin Franklin",
+    "author": "Benjamin Franklin",
+    "category": "Kinh tế",
+    "source_type": "gutenberg",
+    "gutenberg_id": 20203,
+    "query_vi": "Tự Truyện Benjamin Franklin"
+  },
+  {
+    "slug": "meditations",
+    "title": "Suy Tưởng (Meditations)",
+    "author": "Marcus Aurelius",
+    "category": "Tâm lý - Triết học",
+    "source_type": "gutenberg",
+    "gutenberg_id": 2680,
+    "query_vi": "Suy Tưởng Marcus Aurelius"
+  },
+  {
+    "slug": "the-republic",
+    "title": "Cộng Hòa (The Republic)",
+    "author": "Plato",
+    "category": "Tâm lý - Triết học",
+    "source_type": "gutenberg",
+    "gutenberg_id": 1497,
+    "query_vi": "Cộng Hòa Plato"
+  },
+  {
+    "slug": "beyond-good-and-evil",
+    "title": "Bên Kia Thiện Ác (Beyond Good and Evil)",
+    "author": "Friedrich Nietzsche",
+    "category": "Tâm lý - Triết học",
+    "source_type": "gutenberg",
+    "gutenberg_id": 4363,
+    "query_vi": "Bên Kia Thiện Ác Nietzsche"
+  },
+  {
+    "slug": "dream-psychology",
+    "title": "Tâm Lý Học Giấc Mơ (Dream Psychology)",
+    "author": "Sigmund Freud",
+    "category": "Tâm lý - Triết học",
+    "source_type": "gutenberg",
+    "gutenberg_id": 15489,
+    "query_vi": "Sigmund Freud giấc mơ"
+  },
+  {
+    "slug": "as-a-man-thinketh",
+    "title": "Người Ta Nghĩ Gì Thì Là Thế Ấy (As a Man Thinketh)",
+    "author": "James Allen",
+    "category": "Tâm lý - Triết học",
+    "source_type": "gutenberg",
+    "gutenberg_id": 4507,
+    "query_vi": "As a Man Thinketh James Allen"
+  },
+  {
+    "slug": "on-the-origin-of-species",
+    "title": "Nguồn Gốc Các Loài (On the Origin of Species)",
+    "author": "Charles Darwin",
+    "category": "Khoa học - CNTT",
+    "source_type": "gutenberg",
+    "gutenberg_id": 1228,
+    "query_vi": "Nguồn Gốc Các Loài Charles Darwin"
+  },
+  {
+    "slug": "relativity-einstein",
+    "title": "Thuyết Tương Đối (Relativity)",
+    "author": "Albert Einstein",
+    "category": "Khoa học - CNTT",
+    "source_type": "gutenberg",
+    "gutenberg_id": 5001,
+    "query_vi": "Thuyết Tương Đối Albert Einstein"
+  },
+  {
+    "slug": "flatland",
+    "title": "Xứ Phẳng - Tư Duy Không Gian (Flatland)",
+    "author": "Edwin A. Abbott",
+    "category": "Khoa học - CNTT",
+    "source_type": "gutenberg",
+    "gutenberg_id": 201,
+    "query_vi": "Flatland Edwin Abbott"
+  },
+  {
+    "slug": "alice-in-wonderland",
+    "title": "Alice Ở Xứ Sở Thần Tiên",
+    "author": "Lewis Carroll",
+    "category": "Thiếu nhi - Cổ tích",
+    "source_type": "gutenberg",
+    "gutenberg_id": 11,
+    "query_vi": "Alice Ở Xứ Sở Thần Tiên Lewis Carroll"
+  },
+  {
+    "slug": "grimms-fairy-tales",
+    "title": "Truyện Cổ Grimm (Grimms' Fairy Tales)",
+    "author": "Anh em nhà Grimm",
+    "category": "Thiếu nhi - Cổ tích",
+    "source_type": "gutenberg",
+    "gutenberg_id": 2591,
+    "query_vi": "Truyện Cổ Grimm"
+  }
+]

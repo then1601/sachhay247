@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <title>Thanh Toán Đơn Hàng - SáchHay247</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="subpage-top-bar">
+      <a href="index.html" class="btn btn-outline btn-sm btn-back-home">
+        ← Trở về trang chủ
+      </a>
+      <nav class="breadcrumb" style="margin:0;">
+        <a href="cart.html">Giỏ hàng</a>
+        <span>/</span>
+        <span>Xác nhận & Thanh toán</span>
+      </nav>
+    </div>
+
+    <h1 class="page-title" style="margin-top:8px;">💳 Thanh Toán Đơn Hàng</h1>
+    <div id="checkout-content"></div>
+  </main>
+
+  <div id="checkout-sticky-bar" class="sticky-checkout-bar" style="display:none;"></div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      App.renderHeader('cart', { hideTabBar: true });
+      App.renderFooter();
+
+      const container = document.getElementById('checkout-content');
+      const stickyBar = document.getElementById('checkout-sticky-bar');
+      const summary = App.getCartSummary();
+      const user = App.getCurrentUser();
+
+      if (summary.items.length === 0) {
+        App.renderHeader('cart', { hideTabBar: false });
+        container.innerHTML = `
+          <div class="empty-state-box" style="margin-bottom:36px;">
+            <h3>Không có sản phẩm nào để thanh toán</h3>
+            <p style="color:var(--text-muted); font-size:0.88rem;">Vui lòng thêm sách vào giỏ hàng trước khi thanh toán.</p>
+            <a href="index.html" class="btn btn-primary btn-sm">Quay lại chọn sách</a>
+          </div>
+        `;
+        return;
+      }
+
+      stickyBar.style.display = 'block';
+      stickyBar.innerHTML = `
+        <div class="sticky-checkout-inner">
+          <div class="sticky-total-box">
+            <span class="sticky-total-label">Tổng thanh toán</span>
+            <span class="sticky-total-val">${App.formatCurrency(summary.total)}</span>
+          </div>
+          <button type="submit" form="checkout-form" class="btn btn-primary btn-lg">
+            Đặt hàng ngay
+          </button>
+        </div>
+      `;
+
+      // Mặc định chọn Chuyển khoản ngân hàng nếu đơn chỉ có Ebook
+      let selectedPayment = 'bank_transfer';
+
+      container.innerHTML = `
+        <form id="checkout-form" class="two-col-layout">
+          <!-- Cột trái: Thông tin khách hàng & Phương thức thanh toán -->
+          <div style="display:flex; flex-direction:column; gap:24px;">
+            ${
+              !user
+                ? `
+              <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:14px 18px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="font-size:0.9rem;">
+                  💡 <strong>Gợi ý:</strong> Đăng nhập tài khoản để lưu trữ vĩnh viễn Ebook và theo dõi đơn hàng dễ dàng hơn.
+                </div>
+                <a href="auth.html?redirect=checkout.html" class="btn btn-primary btn-sm">Đăng nhập ngay</a>
+              </div>
+            `
+                : ''
+            }
+
+            <div class="card-panel">
+              <h3 style="font-size:1.2rem; margin-bottom:16px;">1. Thông tin người mua & Nhận sách</h3>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="customer-name">Họ và tên người nhận *</label>
+                  <input
+                    type="text"
+                    id="customer-name"
+                    class="form-control"
+                    required
+                    placeholder="Nhập họ và tên..."
+                    value="${user ? user.name : ''}"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="customer-phone">Số điện thoại liên hệ *</label>
+                  <input
+                    type="tel"
+                    id="customer-phone"
+                    class="form-control"
+                    required
+                    placeholder="VD: 0912345678"
+                    value="${user ? user.phone || '' : ''}"
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="customer-email">Email nhận hóa đơn & kích hoạt Ebook *</label>
+                <input
+                  type="email"
+                  id="customer-email"
+                  class="form-control"
+                  required
+                  placeholder="email@domain.com"
+                  value="${user ? user.email : ''}"
+                />
+              </div>
+
+              ${
+                summary.hasPhysical
+                  ? `
+                <div class="form-group">
+                  <label for="shipping-address">Địa chỉ giao Sách giấy tận nơi *</label>
+                  <input
+                    type="text"
+                    id="shipping-address"
+                    class="form-control"
+                    required
+                    placeholder="Số nhà, tên đường, Phường/Xã, Quận/Huyện, Tỉnh/Thành phố..."
+                    value="${user && user.address ? user.address : ''}"
+                  />
+                </div>
+              `
+                  : `
+                <div style="background:#faf5ff; border:1px solid #ddd6fe; color:#5b21b6; padding:12px 16px; border-radius:8px; font-size:0.88rem; margin-bottom:14px;">
+                  ⚡ <strong>Đơn hàng chỉ bao gồm Ebook trực tuyến:</strong> Không cần nhập địa chỉ giao hàng vật lý. Sách sẽ mở khóa ngay trong mục <strong>Tủ sách của tôi</strong> sau khi hoàn tất thanh toán.
+                </div>
+              `
+              }
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="order-note">Ghi chú đơn hàng (Tùy chọn)</label>
+                <textarea
+                  id="order-note"
+                  class="form-control"
+                  rows="2"
+                  placeholder="Ghi chú giờ nhận hàng hoặc lời nhắn..."
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Chọn phương thức thanh toán -->
+            <div class="card-panel">
+              <h3 style="font-size:1.2rem; margin-bottom:16px;">2. Phương thức thanh toán</h3>
+
+              <!-- Tùy chọn 1: Chuyển khoản ngân hàng QR -->
+              <label class="payment-option active" id="opt-bank">
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="bank_transfer"
+                  checked
+                  style="margin-top:4px;"
+                />
+                <div style="flex:1;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+                    <strong>🏦 Chuyển khoản QR (Mô phỏng)</strong>
+                    <span class="badge badge-success">Khuyên dùng</span>
+                  </div>
+                  <p style="font-size:0.86rem; color:var(--text-muted); margin-top:4px;">
+                    Hiển thị mã QR chuyển khoản tự động đúng số tiền. 
+                    ${
+                      summary.hasEbook
+                        ? '<strong>Mở khóa đọc toàn bộ Ebook ngay lập tức</strong> sau khi xác nhận chuyển khoản.'
+                        : 'Đơn hàng được xác nhận thanh toán ngay lập tức.'
+                    }
+                  </p>
+                </div>
+              </label>
+
+              <!-- Tùy chọn 2: Thanh toán khi nhận hàng (COD) -->
+              <label
+                class="payment-option ${summary.onlyEbook ? 'disabled' : ''}"
+                id="opt-cod"
+              >
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="cod"
+                  ${summary.onlyEbook ? 'disabled' : ''}
+                  style="margin-top:4px;"
+                />
+                <div style="flex:1;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+                    <strong>🚚 Thanh toán khi nhận hàng (COD)</strong>
+                    <span class="badge ${summary.onlyEbook ? 'badge-warning' : 'badge-physical'}">
+                      ${summary.onlyEbook ? 'Không áp dụng cho đơn chỉ có Ebook' : 'Dành cho Sách giấy'}
+                    </span>
+                  </div>
+                  <p style="font-size:0.86rem; color:var(--text-muted); margin-top:4px;">
+                    ${
+                      summary.onlyEbook
+                        ? 'Vì giỏ hàng của bạn chỉ gồm Ebook kỹ thuật số (không có bưu kiện giao vật lý), vui lòng sử dụng Chuyển khoản Ngân hàng.'
+                        : 'Bạn thanh toán tiền mặt trực tiếp cho nhân viên giao hàng khi kiểm tra và nhận Sách giấy.'
+                    }
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Cột phải: Kiểm tra lại đơn hàng -->
+          <div class="card-panel">
+            <h3 style="font-size:1.2rem; margin-bottom:16px;">📦 Đơn hàng của bạn</h3>
+
+            <div style="max-height:280px; overflow-y:auto; margin-bottom:16px; padding-right:4px;">
+              ${summary.items
+                .map(
+                  (item) => `
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px dashed var(--border); font-size:0.9rem;">
+                  <div>
+                    <strong>${item.title}</strong>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">
+                      ${item.format === 'ebook' ? '⚡ Bản Ebook' : '📦 Sách giấy'} × ${item.quantity}
+                    </div>
+                  </div>
+                  <strong style="white-space:nowrap;">${App.formatCurrency(item.lineTotal)}</strong>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+
+            <div class="summary-row">
+              <span style="color:var(--text-muted);">Tạm tính:</span>
+              <strong>${App.formatCurrency(summary.subtotal)}</strong>
+            </div>
+
+            <div class="summary-row">
+              <span style="color:var(--text-muted);">Phí giao hàng:</span>
+              <strong>
+                ${
+                  summary.shippingFee === 0
+                    ? '<span style="color:var(--success);">0đ (Miễn phí)</span>'
+                    : App.formatCurrency(summary.shippingFee)
+                }
+              </strong>
+            </div>
+
+            ${
+              summary.discountAmount > 0
+                ? `
+              <div class="summary-row" style="color:var(--success);">
+                <span>Giảm giá (${summary.couponCode}):</span>
+                <strong>-${App.formatCurrency(summary.discountAmount)}</strong>
+              </div>
+            `
+                : ''
+            }
+
+            <div class="summary-total">
+              <span>Tổng thanh toán:</span>
+              <span>${App.formatCurrency(summary.total)}</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top:20px;" id="btn-submit-order">
+              Xác nhận Đặt hàng (${App.formatCurrency(summary.total)})
+            </button>
+          </div>
+        </form>
+      `;
+
+      // Highlight radio chọn phương thức thanh toán
+      const radioInputs = container.querySelectorAll('input[name="payment_method"]');
+      const optBank = document.getElementById('opt-bank');
+      const optCod = document.getElementById('opt-cod');
+
+      radioInputs.forEach((radio) => {
+        radio.addEventListener('change', (e) => {
+          selectedPayment = e.target.value;
+          if (selectedPayment === 'bank_transfer') {
+            optBank.classList.add('active');
+            optCod.classList.remove('active');
+          } else {
+            optCod.classList.add('active');
+            optBank.classList.remove('active');
+          }
+        });
+      });
+
+      // Xử lý submit đặt hàng
+      document.getElementById('checkout-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const customerName = document.getElementById('customer-name').value.trim();
+        const customerPhone = document.getElementById('customer-phone').value.trim();
+        const customerEmail = document.getElementById('customer-email').value.trim();
+        const addressInput = document.getElementById('shipping-address');
+        const shippingAddress = addressInput ? addressInput.value.trim() : '';
+        const note = document.getElementById('order-note').value.trim();
+
+        if (!/^[0-9]{9,11}$/.test(customerPhone.replace(/\s+/g, ''))) {
+          App.showToast('Vui lòng nhập số điện thoại hợp lệ (9 - 11 chữ số)!', 'error');
+          return;
+        }
+
+        const res = App.createOrder({
+          customerName,
+          customerEmail,
+          customerPhone,
+          shippingAddress,
+          note,
+          paymentMethod: selectedPayment
+        });
+
+        if (!res.ok) {
+          App.showToast(res.message, 'error');
+          return;
+        }
+
+        const createdOrder = res.order;
+
+        // Nếu chọn Chuyển khoản Ngân hàng -> Hiển thị ngay Modal QR để thanh toán & kích hoạt Ebook
+        if (selectedPayment === 'bank_transfer') {
+          App.openBankTransferModal(createdOrder, (confirmed) => {
+            window.location.href = `library.html?tab=orders&order=${createdOrder.id}`;
+          });
+        } else {
+          // Nếu chọn COD -> Thông báo đặt hàng thành công & chuyển sang trang theo dõi đơn hàng
+          App.showToast(`Đặt hàng COD #${createdOrder.id} thành công!`, 'success');
+          setTimeout(() => {
+            window.location.href = `library.html?tab=orders&order=${createdOrder.id}`;
+          }, 800);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

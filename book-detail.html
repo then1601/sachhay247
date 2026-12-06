@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <title>Chi Tiết Sách - SáchHay247</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="no-tab-bar">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="subpage-top-bar">
+      <a href="index.html" class="btn btn-outline-subtle btn-sm">
+        ← Trở về trang chủ
+      </a>
+    </div>
+
+    <div id="book-detail-container"></div>
+  </main>
+
+  <!-- Thanh hành động dính đáy (Thay thế tab bar ở trang chi tiết sách) -->
+  <div id="detail-sticky-bar" class="detail-sticky-bar" style="display:none;"></div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      App.renderHeader('home', { hideTabBar: true });
+      App.renderFooter();
+
+      const bookId = App.getQueryParam('id') || 'pg-1342';
+      const container = document.getElementById('book-detail-container');
+      const stickyBar = document.getElementById('detail-sticky-bar');
+      let book = await App.fetchBookByIdFromServer(bookId);
+      if (!book) book = App.getBookById(bookId);
+
+      if (!book) {
+        container.innerHTML = `<div class="card-panel" style="text-align:center; padding:40px 16px;">⏳ Đang tải thông tin sách...</div>`;
+        book = await App.fetchBookByIdFromGoogle(bookId);
+      }
+
+      if (!book) {
+        container.innerHTML = `
+          <div class="empty-state-box" style="margin-bottom:32px;">
+            <h2 style="font-size:1.2rem;">Không tìm thấy cuốn sách này</h2>
+            <p style="color:var(--text-muted); font-size:0.88rem;">Cuốn sách không tồn tại hoặc đường dẫn không hợp lệ.</p>
+            <a href="index.html" class="btn btn-primary btn-sm">← Trở về trang chủ</a>
+          </div>
+        `;
+        return;
+      }
+
+      document.title = `${book.title} - SáchHay247`;
+      const isOwned = App.hasOwnedEbook(book.id);
+      const savedChapter = App.getReadingProgress(book.id);
+      let selectedFormat = isOwned ? 'physical' : 'ebook';
+      let physicalQty = 1;
+
+      container.innerHTML = `
+        <section class="detail-layout">
+          <!-- Bìa lớn ở trên (Mobile) / bên trái (Tablet+) -->
+          <div class="detail-cover-stage">
+            <div class="detail-cover-large">
+              ${App.renderBookCoverHTML(book)}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:14px;">
+              <span class="badge badge-physical">${book.category}</span>
+              <span class="badge ${isOwned ? 'badge-success' : 'badge-ebook'}">
+                ${isOwned ? '✓ Đã sở hữu Ebook' : '📄 Đọc thử 2 trang'}
+              </span>
+            </div>
+          </div>
+
+          <!-- Thông tin, mô tả thu gọn & chọn định dạng -->
+          <div class="detail-info-card">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:0.84rem; font-weight:700; color:var(--primary);">⭐ ${book.rating}/5</span>
+              <span style="font-size:0.8rem; color:var(--text-muted);">(${book.reviewsCount} đánh giá • Đã bán ${book.soldCount || 0})</span>
+            </div>
+
+            <h1 class="detail-title">${book.title}</h1>
+
+            <div class="detail-meta-grid">
+              <span>Tác giả: <strong>${book.author}</strong></span>
+              <span>NXB: <strong>${book.publisher}</strong></span>
+              <span>Số trang: <strong>${book.pages}</strong></span>
+            </div>
+
+            <!-- Mô tả thu gọn + nút Xem thêm -->
+            <p id="book-desc-text" class="desc-collapsible">${book.description}</p>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="btn-toggle-desc" class="btn-expand-desc">
+                Xem thêm ▾
+              </button>
+              ${
+                book.sourceUrl
+                  ? `<a href="${book.sourceUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem; font-weight:700; color:var(--primary); text-decoration:underline;">
+                      🌐 Xem nguồn miễn phí gốc ↗
+                    </a>`
+                  : ''
+              }
+            </div>
+
+            <!-- Chọn định dạng Ebook / Sách giấy -->
+            <div style="margin-top:8px;">
+              <div style="font-size:0.84rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">
+                Chọn định dạng mua:
+              </div>
+              <div class="format-selector-grid">
+                <button
+                  type="button"
+                  id="choice-ebook"
+                  class="format-choice-card ${selectedFormat === 'ebook' ? 'selected' : ''}"
+                >
+                  <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); display:flex; align-items:center; gap:5px;">
+                    ⚡ Ebook ${book.discountPercent > 0 ? `<span class="discount-pill">-${book.discountPercent}%</span>` : ''}
+                  </span>
+                  <span class="format-choice-price">${App.formatCurrency(book.ebookPrice)}</span>
+                  <span class="format-choice-orig">${App.formatCurrency(book.originalEbookPrice)}</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="choice-physical"
+                  class="format-choice-card ${selectedFormat === 'physical' ? 'selected' : ''}"
+                >
+                  <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted);">
+                    📦 Sách giấy (Còn ${book.stock})
+                  </span>
+                  <span class="format-choice-price">${App.formatCurrency(book.physicalPrice)}</span>
+                  <span class="format-choice-orig">${App.formatCurrency(book.originalPhysicalPrice)}</span>
+                </button>
+              </div>
+
+              <!-- Số lượng (hiện khi chọn Sách giấy) -->
+              <div id="physical-qty-row" style="display:${selectedFormat === 'physical' ? 'flex' : 'none'}; align-items:center; justify-content:space-between; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+                <span style="font-size:0.86rem; font-weight:600;">Số lượng sách giấy:</span>
+                <div class="qty-control">
+                  <button type="button" class="qty-btn" id="qty-minus" aria-label="Giảm số lượng">−</button>
+                  <input type="text" class="qty-input" id="qty-val" value="1" readonly />
+                  <button type="button" class="qty-btn" id="qty-plus" aria-label="Tăng số lượng">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Mục lục: 1 chương = 1 trang (cố định đọc thử 2 trang đầu) -->
+        <section class="chapter-list-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            <h2 class="section-heading">📑 Mục lục (${book.chapters.length} trang)</h2>
+            <span class="badge ${isOwned ? 'badge-success' : 'badge-warning'}">
+              ${isOwned ? '🔓 Đã mở toàn bộ' : '🔒 Miễn phí 2 trang đầu'}
+            </span>
+          </div>
+
+          <div>
+            ${book.chapters
+              .map((ch, idx) => {
+                const isFreeChapter = App.isChapterFree(idx);
+                const canRead = App.canReadChapter(book.id, idx);
+                return `
+                  <a href="reader.html?id=${book.id}&chapter=${ch.id}" class="chapter-item">
+                    <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                      <span>${canRead ? '📄' : '🔒'}</span>
+                      <div style="min-width:0;">
+                        <strong style="display:block; font-size:0.9rem;">Trang ${idx + 1}: ${ch.title}</strong>
+                        <span style="font-size:0.76rem; color:var(--text-muted);">
+                          ${isFreeChapter ? 'Đọc thử miễn phí' : isOwned ? 'Đã mở khóa' : 'Mua Ebook để mở khóa'}
+                        </span>
+                      </div>
+                    </div>
+                    <span class="badge ${isFreeChapter ? 'badge-success' : isOwned ? 'badge-ebook' : 'badge-warning'}" style="flex-shrink:0;">
+                      ${isFreeChapter ? 'Miễn phí' : isOwned ? 'Đọc ngay' : 'Khóa'}
+                    </span>
+                  </a>
+                `;
+              })
+              .join('')}
+          </div>
+        </section>
+      `;
+
+      // Render thanh hành động dính đáy (Đọc thử outline + Mua xanh rêu + Giỏ hàng)
+      function renderStickyBar() {
+        const formatLabel = selectedFormat === 'ebook' ? 'Ebook' : 'Sách giấy';
+        const price = selectedFormat === 'ebook' ? book.ebookPrice : book.physicalPrice * physicalQty;
+        stickyBar.style.display = 'block';
+        stickyBar.innerHTML = `
+          <div class="detail-sticky-inner">
+            <a href="reader.html?id=${book.id}&chapter=${savedChapter}" class="btn btn-outline-moss">
+              ${isOwned ? '📖 Đọc tiếp' : '📖 Đọc thử'}
+            </a>
+            <button type="button" id="btn-sticky-buy" class="btn btn-primary">
+              Mua ${formatLabel} • ${App.formatCurrency(price)}
+            </button>
+            <button type="button" id="btn-sticky-cart" class="sticky-cart-btn" title="Thêm vào giỏ hàng" aria-label="Thêm vào giỏ hàng">
+              🛒
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-sticky-buy').addEventListener('click', () => {
+          const qty = selectedFormat === 'physical' ? physicalQty : 1;
+          const res = App.addToCart(book.id, selectedFormat, qty);
+          if (res.ok || res.duplicateEbook) {
+            window.location.href = 'cart.html';
+          }
+        });
+
+        document.getElementById('btn-sticky-cart').addEventListener('click', () => {
+          const qty = selectedFormat === 'physical' ? physicalQty : 1;
+          App.addToCart(book.id, selectedFormat, qty);
+        });
+      }
+
+      renderStickyBar();
+
+      // Thu gọn / Mở rộng mô tả
+      const descEl = document.getElementById('book-desc-text');
+      const toggleDescBtn = document.getElementById('btn-toggle-desc');
+      toggleDescBtn.addEventListener('click', () => {
+        const expanded = descEl.classList.toggle('expanded');
+        toggleDescBtn.textContent = expanded ? 'Thu gọn ▴' : 'Xem thêm ▾';
+      });
+
+      // Chuyển định dạng Ebook / Sách giấy
+      const choiceEbook = document.getElementById('choice-ebook');
+      const choicePhysical = document.getElementById('choice-physical');
+      const qtyRow = document.getElementById('physical-qty-row');
+
+      choiceEbook.addEventListener('click', () => {
+        selectedFormat = 'ebook';
+        choiceEbook.classList.add('selected');
+        choicePhysical.classList.remove('selected');
+        qtyRow.style.display = 'none';
+        renderStickyBar();
+      });
+
+      choicePhysical.addEventListener('click', () => {
+        selectedFormat = 'physical';
+        choicePhysical.classList.add('selected');
+        choiceEbook.classList.remove('selected');
+        qtyRow.style.display = 'flex';
+        renderStickyBar();
+      });
+
+      // Số lượng sách giấy
+      const qtyInput = document.getElementById('qty-val');
+      document.getElementById('qty-minus').addEventListener('click', () => {
+        if (physicalQty > 1) {
+          physicalQty -= 1;
+          qtyInput.value = physicalQty;
+          renderStickyBar();
+        }
+      });
+      document.getElementById('qty-plus').addEventListener('click', () => {
+        if (physicalQty < book.stock) {
+          physicalQty += 1;
+          qtyInput.value = physicalQty;
+          renderStickyBar();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

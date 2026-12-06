@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <title>SáchHay247 - Nhà Sách Trực Tuyến & Đọc Ebook</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <!-- 1. HERO GỌN: Tiêu đề 1 dòng Lora ~28px + Ô tìm kiếm cao 48px -->
+  <section class="hero-compact">
+    <div class="container">
+      <h1 class="hero-title-compact">
+        Khám Phá <span class="hero-title-accent">Tri Thức</span>
+      </h1>
+
+      <form id="hero-search-form" class="hero-search-wrap" role="search">
+        <span class="hero-search-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Tìm sách, tác giả, thể loại..."
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <button type="button" id="btn-clear-search" class="hero-search-clear" aria-label="Xóa từ khóa">✕</button>
+        <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="Gợi ý sách"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. CHIP THỂ LOẠI CUỘN NGANG + NÚT SẮP XẾP (STICKY) -->
+  <div class="sticky-filter-bar">
+    <div class="container sticky-filter-inner">
+      <div id="category-chips" class="category-chips-scroll" role="tablist" aria-label="Lọc theo thể loại"></div>
+      <button type="button" id="btn-open-sort" class="sort-trigger-pill" aria-haspopup="dialog" aria-controls="sort-sheet">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="7" y1="12" x2="17" y2="12"></line>
+          <line x1="10" y1="18" x2="14" y2="18"></line>
+        </svg>
+        <span id="sort-trigger-label">Sắp xếp</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+    <!-- Flash Sale gọn cho di động -->
+    <section class="flash-sale-strip" id="flash-sale-section" aria-label="Flash Sale Giảm Giá">
+      <div class="flash-sale-top">
+        <h2 class="flash-sale-heading">⚡ Flash Sale</h2>
+        <div class="flash-countdown" aria-label="Thời gian còn lại">
+          <span class="countdown-box" id="fs-hours">02</span>:
+          <span class="countdown-box" id="fs-mins">45</span>:
+          <span class="countdown-box" id="fs-secs">30</span>
+        </div>
+      </div>
+      <div id="flash-sale-track" class="flash-sale-track"></div>
+    </section>
+
+    <!-- Lưới sách chính -->
+    <section id="catalog-section" aria-label="Danh mục sách">
+      <div class="catalog-meta-row" style="flex-wrap:wrap;">
+        <div>
+          <h2 class="section-heading" id="catalog-heading">Kho sách kinh điển miễn phí</h2>
+          <span id="result-count" class="result-count-pill"></span>
+        </div>
+        <button type="button" id="btn-load-gutenberg" class="btn btn-outline-subtle btn-sm" style="font-size:0.78rem; padding:0 12px;">
+          🌐 Tải thêm từ Gutenberg
+        </button>
+      </div>
+
+      <div id="book-grid" class="book-grid"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM SHEET THÊM NHANH VÀO GIỎ HÀNG -->
+  <div id="cart-sheet-backdrop" class="bottom-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="cart-sheet-title">
+    <div id="cart-sheet" class="bottom-sheet">
+      <div class="bottom-sheet-handle" aria-hidden="true"></div>
+      <div class="bottom-sheet-header">
+        <h3 id="cart-sheet-title" class="bottom-sheet-title">Thêm vào giỏ hàng</h3>
+        <button type="button" id="btn-close-cart-sheet" class="icon-circle-btn" aria-label="Đóng">✕</button>
+      </div>
+      <div id="cart-sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET SẮP XẾP -->
+  <div id="sort-sheet-backdrop" class="bottom-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sort-sheet-title">
+    <div id="sort-sheet" class="bottom-sheet">
+      <div class="bottom-sheet-handle" aria-hidden="true"></div>
+      <div class="bottom-sheet-header">
+        <h3 id="sort-sheet-title" class="bottom-sheet-title">Sắp xếp theo</h3>
+        <button type="button" id="btn-close-sort" class="icon-circle-btn" aria-label="Đóng">✕</button>
+      </div>
+      <div class="sheet-option-list" id="sort-options">
+        <button type="button" class="sheet-option active" data-value="popular" data-label="Phổ biến">
+          <span>Phổ biến nhất</span><span>✓</span>
+        </button>
+        <button type="button" class="sheet-option" data-value="discount" data-label="Giảm sâu">
+          <span>Giảm giá sâu nhất</span><span></span>
+        </button>
+        <button type="button" class="sheet-option" data-value="price-asc" data-label="Giá thấp">
+          <span>Giá Ebook: Thấp → Cao</span><span></span>
+        </button>
+        <button type="button" class="sheet-option" data-value="price-desc" data-label="Giá cao">
+          <span>Giá Ebook: Cao → Thấp</span><span></span>
+        </button>
+        <button type="button" class="sheet-option" data-value="rating" data-label="Đánh giá">
+          <span>Đánh giá cao nhất</span><span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      App.renderHeader('home');
+      App.renderFooter();
+
+      let books = App.getBooks();
+      let selectedCategory = 'all';
+      let sortBy = 'popular';
+
+      const searchForm = document.getElementById('hero-search-form');
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('btn-clear-search');
+      const suggestionsEl = document.getElementById('search-suggestions');
+      const categoryChipsEl = document.getElementById('category-chips');
+      const flashSaleTrackEl = document.getElementById('flash-sale-track');
+      const gridEl = document.getElementById('book-grid');
+      const countEl = document.getElementById('result-count');
+      const catalogHeadingEl = document.getElementById('catalog-heading');
+
+      // Bottom Sheet Sort
+      const sortBackdrop = document.getElementById('sort-sheet-backdrop');
+      const sortSheet = document.getElementById('sort-sheet');
+      const openSortBtn = document.getElementById('btn-open-sort');
+      const closeSortBtn = document.getElementById('btn-close-sort');
+      const sortTriggerLabel = document.getElementById('sort-trigger-label');
+      const sortOptionsEl = document.getElementById('sort-options');
+
+      function openSortSheet() {
+        sortBackdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeSortSheet() {
+        sortBackdrop.classList.remove('open');
+        sortSheet.style.transform = '';
+        document.body.style.overflow = '';
+      }
+
+      openSortBtn.addEventListener('click', openSortSheet);
+      closeSortBtn.addEventListener('click', closeSortSheet);
+      sortBackdrop.addEventListener('click', (e) => {
+        if (e.target === sortBackdrop) closeSortSheet();
+      });
+
+      // Kéo xuống để đóng Bottom Sheet trên cảm ứng
+      let touchStartY = 0;
+      let touchDeltaY = 0;
+      sortSheet.addEventListener('touchstart', (e) => {
+        touchStartY = e.touches[0].clientY;
+        touchDeltaY = 0;
+      }, { passive: true });
+
+      sortSheet.addEventListener('touchmove', (e) => {
+        touchDeltaY = e.touches[0].clientY - touchStartY;
+        if (touchDeltaY > 0) {
+          sortSheet.style.transform = `translateY(${touchDeltaY}px)`;
+        }
+      }, { passive: true });
+
+      sortSheet.addEventListener('touchend', () => {
+        if (touchDeltaY > 80) {
+          closeSortSheet();
+        } else {
+          sortSheet.style.transform = '';
+        }
+      });
+
+      sortOptionsEl.querySelectorAll('.sheet-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sortBy = btn.getAttribute('data-value');
+          const shortLabel = btn.getAttribute('data-label') || 'Sắp xếp';
+          sortTriggerLabel.textContent = sortBy === 'popular' ? 'Sắp xếp' : shortLabel;
+
+          sortOptionsEl.querySelectorAll('.sheet-option').forEach((opt) => {
+            const isAct = opt === btn;
+            opt.classList.toggle('active', isAct);
+            opt.lastElementChild.textContent = isAct ? '✓' : '';
+          });
+
+          closeSortSheet();
+          renderWithSkeleton();
+        });
+      });
+
+      // Đồng hồ đếm ngược Flash Sale
+      function initFlashSaleCountdown() {
+        let secs = 2 * 3600 + 45 * 60 + 30;
+        const hEl = document.getElementById('fs-hours');
+        const mEl = document.getElementById('fs-mins');
+        const sEl = document.getElementById('fs-secs');
+        const pad = (n) => String(n).padStart(2, '0');
+        setInterval(() => {
+          secs = secs > 0 ? secs - 1 : 2 * 3600 + 45 * 60;
+          if (hEl) hEl.textContent = pad(Math.floor(secs / 3600));
+          if (mEl) mEl.textContent = pad(Math.floor((secs % 3600) / 60));
+          if (sEl) sEl.textContent = pad(secs % 60);
+        }, 1000);
+      }
+
+      // Render Flash Sale
+      function renderFlashSale() {
+        const list = books.filter((b) => b.isFlashSale || b.discountPercent >= 25).slice(0, 8);
+        flashSaleTrackEl.innerHTML = list
+          .map((book) => {
+            const sold = book.soldCount || 0;
+            const pct = Math.min(92, Math.max(20, Math.round((sold / 600) * 100)));
+            return `
+              <a href="book-detail.html?id=${book.publicId || book.id}" class="fs-card">
+                <div class="fs-cover">
+                  ${App.renderBookCoverHTML(book)}
+                </div>
+                <div class="fs-title">${book.title}</div>
+                <div class="fs-price-row">
+                  <span class="fs-price-sale">${App.formatCurrency(book.ebookPrice)}</span>
+                  <span class="discount-pill">-${book.discountPercent}%</span>
+                </div>
+                <div class="fs-price-orig">${App.formatCurrency(book.originalEbookPrice)}</div>
+                <div class="fs-sold-bar">
+                  <div class="fs-sold-fill" style="width:${pct}%;"></div>
+                  <span class="fs-sold-text">Đã bán ${sold}</span>
+                </div>
+              </a>
+            `;
+          })
+          .join('');
+      }
+
+      // Render Category Chips
+      function renderCategoryChips() {
+        const categories = Array.from(new Set(books.map((b) => b.category)));
+        const chips = [{ value: 'all', label: 'Tất cả' }].concat(
+          categories.map((c) => ({ value: c, label: c }))
+        );
+
+        categoryChipsEl.innerHTML = chips
+          .map(
+            (chip) => `
+            <button
+              type="button"
+              class="category-chip ${chip.value === selectedCategory ? 'active' : ''}"
+              data-category="${chip.value}"
+            >
+              ${chip.label}
+            </button>
+          `
+          )
+          .join('');
+
+        categoryChipsEl.querySelectorAll('.category-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-category');
+            if (val === selectedCategory) return;
+            selectedCategory = val;
+            renderCategoryChips();
+            renderWithSkeleton();
+          });
+        });
+      }
+
+      // Skeleton Loading cho lưới sách
+      function renderSkeletonGrid(count = 6) {
+        gridEl.innerHTML = Array.from({ length: count })
+          .map(
+            () => `
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="skeleton-box" style="width:100%; aspect-ratio:2/3;"></div>
+              <div class="skeleton-box" style="height:14px; width:90%;"></div>
+              <div class="skeleton-box" style="height:14px; width:65%;"></div>
+              <div style="display:flex; justify-content:space-between; gap:8px;">
+                <div class="skeleton-box" style="height:16px; width:45%;"></div>
+                <div class="skeleton-box" style="height:16px; width:35%;"></div>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function renderWithSkeleton() {
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+          renderBookGrid();
+          return;
+        }
+        renderSkeletonGrid(6);
+        setTimeout(renderBookGrid, 150);
+      }
+
+      // Render lưới sách mobile-first (Bấm cả thẻ vào chi tiết, không hover ẩn/hiện)
+      function renderBookGrid() {
+        const rawKeyword = searchInput.value.trim();
+        const normKeyword = App.normalizeText(rawKeyword);
+        clearSearchBtn.style.display = rawKeyword ? 'inline-flex' : 'none';
+
+        catalogHeadingEl.textContent = rawKeyword
+          ? `Kết quả cho "${rawKeyword}"`
+          : selectedCategory === 'all'
+          ? 'Kho sách chọn lọc'
+          : selectedCategory;
+
+        let filtered = books.filter((book) => {
+          const matchCat = selectedCategory === 'all' || book.category === selectedCategory;
+          if (!matchCat) return false;
+          if (!normKeyword) return true;
+          const hay = App.normalizeText(
+            `${book.title} ${book.author} ${book.category} ${book.shortDesc}`
+          );
+          return hay.includes(normKeyword);
+        });
+
+        if (sortBy === 'discount') {
+          filtered.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
+        } else if (sortBy === 'price-asc') {
+          filtered.sort((a, b) => a.ebookPrice - b.ebookPrice);
+        } else if (sortBy === 'price-desc') {
+          filtered.sort((a, b) => b.ebookPrice - a.ebookPrice);
+        } else if (sortBy === 'rating') {
+          filtered.sort((a, b) => b.rating - a.rating);
+        }
+
+        countEl.textContent = `${filtered.length} cuốn`;
+
+        if (filtered.length === 0) {
+          gridEl.innerHTML = `
+            <div class="empty-state-box">
+              <svg class="empty-state-svg" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 18h18a10 10 0 0 1 10 10v34a7 7 0 0 0-7-7H16V18z" fill="rgba(191,205,170,0.28)"/>
+                <path d="M64 18H46a10 10 0 0 0-10 10v34a7 7 0 0 1 7-7h21V18z" fill="rgba(191,205,170,0.16)"/>
+                <circle cx="56" cy="54" r="9" fill="#FAF7F0"/>
+                <line x1="63" y1="61" x2="70" y2="68"/>
+              </svg>
+              <h3 style="font-size:1.1rem; font-weight:700;">Không tìm thấy cuốn sách phù hợp</h3>
+              <p style="font-size:0.86rem; color:var(--text-muted); max-width:280px;">
+                Thử từ khóa khác hoặc quay lại danh mục tất cả các tựa sách tại SáchHay247.
+              </p>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-reset-empty" style="margin-top:4px;">
+                Xem tất cả sách
+              </button>
+            </div>
+          `;
+          document.getElementById('btn-reset-empty').addEventListener('click', () => {
+            searchInput.value = '';
+            selectedCategory = 'all';
+            suggestionsEl.classList.remove('open');
+            renderCategoryChips();
+            renderBookGrid();
+          });
+          return;
+        }
+
+        gridEl.innerHTML = filtered
+          .map((book) => {
+            const isOwned = App.hasOwnedEbook(book.id);
+            return `
+              <article class="book-card">
+                <a href="book-detail.html?id=${book.publicId || book.id}" class="book-card-link" aria-label="${book.title}">
+                  <div class="book-cover-frame">
+                    ${isOwned ? `<span class="owned-cover-pill">✓ Đã sở hữu</span>` : ''}
+                    ${book.discountPercent > 0 ? `<span class="discount-cover-pill">-${book.discountPercent}%</span>` : ''}
+                    ${App.renderBookCoverHTML(book)}
+                  </div>
+                  <h3 class="book-card-title">${book.title}</h3>
+                </a>
+                <div class="book-card-bottom">
+                  <div class="book-card-price-group">
+                    <span class="book-card-price">${App.formatCurrency(book.ebookPrice)}</span>
+                    <span class="book-card-format-tags">
+                      <span class="format-mini-tag ebook">Ebook</span>
+                      <span class="format-mini-tag">Giấy</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    class="card-cart-btn btn-quick-cart"
+                    data-id="${book.id}"
+                    title="Thêm vào giỏ hàng"
+                    aria-label="Thêm ${book.title} vào giỏ hàng"
+                  >
+                    🛒
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        gridEl.querySelectorAll('.btn-quick-cart').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openCartSheet(btn.getAttribute('data-id'));
+          });
+        });
+      }
+
+      // Bottom Sheet Thêm nhanh vào giỏ hàng (Chọn Ebook hoặc Sách giấy)
+      const cartBackdrop = document.getElementById('cart-sheet-backdrop');
+      const cartSheetBody = document.getElementById('cart-sheet-body');
+      const closeCartSheetBtn = document.getElementById('btn-close-cart-sheet');
+
+      function closeCartSheet() {
+        cartBackdrop.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      closeCartSheetBtn.addEventListener('click', closeCartSheet);
+      cartBackdrop.addEventListener('click', (e) => {
+        if (e.target === cartBackdrop) closeCartSheet();
+      });
+
+      function openCartSheet(bookId) {
+        const book = App.getBookById(bookId);
+        if (!book) return;
+        const isOwned = App.hasOwnedEbook(book.id);
+
+        cartSheetBody.innerHTML = `
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
+            <div style="width:48px; aspect-ratio:2/3; border-radius:6px; overflow:hidden; flex-shrink:0;">
+              ${App.renderBookCoverHTML(book)}
+            </div>
+            <div style="min-width:0;">
+              <div style="font-family:var(--font-serif); font-weight:700; font-size:0.95rem; line-height:1.3;">${book.title}</div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">${book.author}</div>
+            </div>
+          </div>
+
+          <div class="sheet-option-list">
+            <button type="button" class="sheet-option" id="sheet-add-ebook" style="border:1px solid var(--border); background:var(--surface);">
+              <span>⚡ ${isOwned ? 'Đã sở hữu Ebook — Mở đọc' : 'Thêm Bản Ebook vào giỏ'}</span>
+              <strong style="color:var(--primary);">${App.formatCurrency(book.ebookPrice)}</strong>
+            </button>
+
+            <button type="button" class="sheet-option" id="sheet-add-physical" style="border:1px solid var(--border); background:var(--surface);">
+              <span>📦 Thêm Bản Sách giấy vào giỏ</span>
+              <strong style="color:var(--primary);">${App.formatCurrency(book.physicalPrice)}</strong>
+            </button>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+              <a href="reader.html?id=${book.id}" class="btn btn-outline-moss btn-sm">📖 Đọc thử</a>
+              <a href="cart.html" class="btn btn-primary btn-sm">🛒 Xem giỏ hàng</a>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('sheet-add-ebook').addEventListener('click', () => {
+          closeCartSheet();
+          if (isOwned) {
+            window.location.href = `reader.html?id=${book.id}`;
+            return;
+          }
+          App.addToCart(book.id, 'ebook', 1);
+        });
+
+        document.getElementById('sheet-add-physical').addEventListener('click', () => {
+          closeCartSheet();
+          App.addToCart(book.id, 'physical', 1);
+        });
+
+        cartBackdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      // Nút tải thêm sách miễn phí trực tiếp từ Project Gutenberg (Gutendex API)
+      const loadGutenbergBtn = document.getElementById('btn-load-gutenberg');
+      if (loadGutenbergBtn) {
+        loadGutenbergBtn.addEventListener('click', async () => {
+          loadGutenbergBtn.disabled = true;
+          loadGutenbergBtn.textContent = '⏳ Đang tải...';
+          const more = await App.fetchGutendexBooks(searchInput.value.trim());
+          if (more.length > 0) {
+            books = App.getBooks();
+            renderCategoryChips();
+            renderBookGrid();
+            App.showToast(`Đã tải thêm ${more.length} sách miễn phí từ Project Gutenberg!`, 'success');
+          } else {
+            App.showToast('Không thể kết nối Project Gutenberg lúc này.', 'warning');
+          }
+          loadGutenbergBtn.disabled = false;
+          loadGutenbergBtn.textContent = '🌐 Tải thêm từ Gutenberg';
+        });
+      }
+
+      // Gợi ý tìm kiếm trực tiếp
+      function renderSuggestions(query) {
+        const q = query.trim();
+        if (!q) {
+          suggestionsEl.classList.remove('open');
+          suggestionsEl.innerHTML = '';
+          return;
+        }
+        const norm = App.normalizeText(q);
+        const hits = books
+          .filter((b) => App.normalizeText(`${b.title} ${b.author} ${b.category}`).includes(norm))
+          .slice(0, 4);
+
+        if (hits.length === 0) {
+          suggestionsEl.classList.remove('open');
+          return;
+        }
+
+        suggestionsEl.innerHTML = hits
+          .map(
+            (b) => `
+            <a href="book-detail.html?id=${b.id}" class="suggestion-item">
+              <div class="suggestion-thumb" style="background:${b.coverGradient};">
+                ${b.coverImage ? `<img src="${b.coverImage}" alt="" width="34" height="50" loading="lazy" />` : ''}
+              </div>
+              <div class="suggestion-info">
+                <div class="suggestion-title">${b.title}</div>
+                <div class="suggestion-meta">${b.author}</div>
+              </div>
+              <span class="suggestion-price">${App.formatCurrency(b.ebookPrice)}</span>
+            </a>
+          `
+          )
+          .join('');
+        suggestionsEl.classList.add('open');
+      }
+
+      searchInput.addEventListener('input', () => {
+        renderSuggestions(searchInput.value);
+        renderBookGrid();
+      });
+
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        suggestionsEl.classList.remove('open');
+        searchInput.blur();
+        document.getElementById('catalog-section').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        suggestionsEl.classList.remove('open');
+        renderBookGrid();
+        searchInput.focus();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!searchForm.contains(e.target)) {
+          suggestionsEl.classList.remove('open');
+        }
+      });
+
+      // Khởi tạo với Skeleton ngắn mượt mà
+      initFlashSaleCountdown();
+      renderFlashSale();
+      renderCategoryChips();
+      renderSkeletonGrid(6);
+      setTimeout(renderBookGrid, 120);
+
+      // Đồng bộ nền Supabase nếu có cấu hình
+      const supaRes = await App.syncFromSupabase();
+      if (supaRes.source === 'supabase') {
+        books = supaRes.books;
+        renderFlashSale();
+        renderCategoryChips();
+        renderBookGrid();
+      }
+    });
+  </script>
+</body>
+</html>

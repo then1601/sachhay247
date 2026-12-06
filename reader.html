@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF5E8" />
+  <title>Đọc Sách Trực Tuyến - SáchHay247</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="reader-mode">
+  <div id="reader-wrapper" class="reader-fullscreen theme-sepia">
+    <!-- Thanh công cụ cố định góc trên: Nút Đóng (✕), Trang chủ, chọn chương & A-/A+ -->
+    <header class="reader-top-bar">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <a href="index.html" id="btn-close-reader" class="reader-close-btn" title="Đóng trình đọc" aria-label="Đóng trình đọc">
+          ✕
+        </a>
+        <a href="index.html" class="reader-close-btn" title="Trở về trang chủ" aria-label="Trở về trang chủ">
+          🏠
+        </a>
+      </div>
+
+      <div class="reader-top-controls">
+        <select id="chapter-select" class="reader-select" aria-label="Chọn trang"></select>
+        <button type="button" class="reader-font-btn" id="font-decrease" aria-label="Giảm cỡ chữ">A-</button>
+        <button type="button" class="reader-font-btn" id="font-increase" aria-label="Tăng cỡ chữ">A+</button>
+        <button type="button" class="reader-font-btn" id="btn-reader-theme" aria-label="Đổi màu nền đọc" title="Đổi nền Kem / Sáng / Tối">📜</button>
+      </div>
+    </header>
+
+    <!-- Vùng chạm mép trái / mép phải để lật trang -->
+    <div id="tap-zone-prev" class="reader-tap-zone reader-tap-prev" role="button" tabindex="0" aria-label="Chạm mép trái: Trang trước">‹</div>
+    <div id="tap-zone-next" class="reader-tap-zone reader-tap-next" role="button" tabindex="0" aria-label="Chạm mép phải: Trang tiếp theo">›</div>
+
+    <!-- Nội dung đọc toàn màn hình: 1 chương = 1 trang sách -->
+    <main id="reader-stage" class="reader-stage reader-page-sheet">
+      <div class="reader-page-header">
+        <div id="reader-book-title" style="font-size:0.82rem; font-weight:700; opacity:0.72;">Đang tải...</div>
+        <div id="reader-book-status" style="font-size:0.75rem; opacity:0.65;"></div>
+      </div>
+
+      <article id="reader-body" class="reader-page-body"></article>
+      <div id="reader-page-footer-num" class="reader-page-number"></div>
+    </main>
+
+    <!-- Thanh điều hướng trang dính đáy -->
+    <footer class="reader-bottom-bar">
+      <button type="button" class="btn btn-outline-subtle btn-sm" id="btn-prev-chapter">
+        ← Trang trước
+      </button>
+      <span id="chapter-progress-label" style="font-size:0.82rem; font-weight:700; opacity:0.85;"></span>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-next-chapter">
+        Trang tiếp →
+      </button>
+    </footer>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const bookId = App.getQueryParam('id') || 'pg-1342';
+      const wrapper = document.getElementById('reader-wrapper');
+      const stage = document.getElementById('reader-stage');
+      const bodyEl = document.getElementById('reader-body');
+      const chapterSelect = document.getElementById('chapter-select');
+      const prevBtn = document.getElementById('btn-prev-chapter');
+      const nextBtn = document.getElementById('btn-next-chapter');
+      const tapPrev = document.getElementById('tap-zone-prev');
+      const tapNext = document.getElementById('tap-zone-next');
+      const progressLabel = document.getElementById('chapter-progress-label');
+      const themeBtn = document.getElementById('btn-reader-theme');
+
+      let book = await App.fetchBookByIdFromServer(bookId);
+      if (!book) book = App.getBookById(bookId);
+      if (!book) {
+        bodyEl.innerHTML = `<p>⏳ Đang tải nội dung sách...</p>`;
+        book = await App.fetchBookByIdFromGoogle(bookId);
+      }
+
+      if (!book) {
+        bodyEl.innerHTML = `<p>Không tìm thấy dữ liệu sách. <a href="index.html" style="color:var(--primary);font-weight:700;">Trở về trang chủ</a></p>`;
+        return;
+      }
+
+      document.title = `Đọc: ${book.title} - SáchHay247`;
+      document.getElementById('btn-close-reader').href = `book-detail.html?id=${book.id}`;
+      document.getElementById('reader-book-title').textContent = book.title;
+
+      const isOwned = App.hasOwnedEbook(book.id);
+      document.getElementById('reader-book-status').textContent = isOwned
+        ? '✓ Đã sở hữu bản đầy đủ • Chạm mép trái/phải hoặc vuốt để lật trang'
+        : 'Đọc thử cố định 2 trang đầu • Chạm mép trái/phải hoặc vuốt để lật trang';
+
+      // Khôi phục cài đặt trình đọc (mặc định nền kem Sepia)
+      const themes = ['theme-sepia', 'theme-light', 'theme-dark'];
+      const themeIcons = { 'theme-sepia': '📜', 'theme-light': '☀️', 'theme-dark': '🌙' };
+      const settings = App.getReaderSettings();
+      let currentTheme = themes.includes(settings.theme) ? settings.theme : 'theme-sepia';
+      let currentFontSize = settings.fontSize || 18;
+
+      function applyReaderTheme(theme) {
+        currentTheme = theme;
+        wrapper.className = `reader-fullscreen ${theme}`;
+        themeBtn.textContent = themeIcons[theme] || '📜';
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+          metaTheme.setAttribute(
+            'content',
+            theme === 'theme-dark' ? '#141912' : theme === 'theme-light' ? '#FFFFFF' : '#FAF5E8'
+          );
+        }
+        App.saveReaderSettings({ theme: currentTheme, fontSize: currentFontSize });
+      }
+
+      applyReaderTheme(currentTheme);
+      stage.style.fontSize = `${currentFontSize}px`;
+
+      const savedProgress = await App.getReadingProgressFromServer(book.id);
+      const queryCh = Number(App.getQueryParam('chapter'));
+      let currentChapterId = queryCh || savedProgress.chapterIndex || 1;
+      let pendingRestoreScroll = !queryCh ? savedProgress.scrollPosition || 0 : 0;
+
+      const pageFooterNum = document.getElementById('reader-page-footer-num');
+
+      function populateChapterSelect() {
+        chapterSelect.innerHTML = book.chapters
+          .map((ch, idx) => {
+            const unlocked = App.canReadChapter(book.id, idx);
+            return `<option value="${ch.id}" ${ch.id === currentChapterId ? 'selected' : ''}>
+              ${unlocked ? '📄' : '🔒'} Trang ${idx + 1}
+            </option>`;
+          })
+          .join('');
+      }
+
+      async function renderChapter(chapterId) {
+        currentChapterId = Number(chapterId);
+        const chapter =
+          book.chapters.find((c) => c.id === currentChapterId) || book.chapters[0];
+        const chapterIndex = book.chapters.findIndex((c) => c.id === chapter.id);
+        const pageNum = chapterIndex + 1;
+
+        populateChapterSelect();
+        progressLabel.textContent = `Trang ${pageNum} / ${book.chapters.length}`;
+        if (pageFooterNum) {
+          pageFooterNum.textContent = `— Trang ${pageNum} / ${book.chapters.length} —`;
+        }
+
+        prevBtn.disabled = chapterIndex <= 0;
+        nextBtn.disabled = chapterIndex >= book.chapters.length - 1;
+
+        // Tải nội dung từng chương trực tiếp từ SERVER (GET /books/:id/chapters/:index)
+        // Server tự kiểm tra is_free hoặc user_library, trả 403 nếu khóa (không gửi content khóa về client)
+        const serverRes = await App.fetchChapterFromServer(book.id, pageNum);
+
+        let canRead = false;
+        let isFreeChapter = App.isChapterFree(chapterIndex);
+        let chapterTitle = chapter.title;
+        let paragraphs = [];
+
+        if (serverRes) {
+          if (serverRes.ok && !serverRes.locked) {
+            canRead = true;
+            isFreeChapter = Boolean(serverRes.isFree);
+            chapterTitle = serverRes.title || chapter.title;
+            paragraphs = Array.isArray(serverRes.content) ? serverRes.content : [];
+          } else {
+            canRead = false;
+            chapterTitle = serverRes.title || chapter.title;
+          }
+        } else {
+          // Fallback cục bộ khi mở trực tiếp file:// không qua server
+          canRead = App.canReadChapter(book.id, chapterIndex);
+          paragraphs = Array.isArray(chapter.content) ? chapter.content : [];
+        }
+
+        if (canRead) {
+          const restoreY = pendingRestoreScroll;
+          pendingRestoreScroll = 0;
+          App.saveReadingProgressToServer(book.id, chapter.id, restoreY);
+
+          bodyEl.innerHTML = `
+            <div style="margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid rgba(91,115,66,0.18);">
+              <span class="badge ${isFreeChapter ? 'badge-success' : 'badge-ebook'}" style="margin-bottom:8px;">
+                ${isFreeChapter ? `Trang ${pageNum} • Đọc thử miễn phí` : `Trang ${pageNum} • Bản quyền Ebook`}
+              </span>
+              <h1 style="font-size:1.34em; font-weight:700; line-height:1.35;">${chapterTitle}</h1>
+            </div>
+            <div class="reader-content">
+              ${paragraphs.map((p) => `<p>${p}</p>`).join('')}
+            </div>
+          `;
+
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: restoreY, behavior: restoreY > 0 ? 'auto' : 'smooth' });
+          });
+        } else {
+          pendingRestoreScroll = 0;
+          bodyEl.innerHTML = `
+            <div style="margin-bottom:16px;">
+              <span class="badge badge-warning">🔒 Trang ${pageNum} dành cho bản đầy đủ</span>
+              <h1 style="font-size:1.32em; font-weight:700; margin-top:8px;">${chapterTitle}</h1>
+            </div>
+
+            <div class="locked-box">
+              <div style="font-size:2.4rem; margin-bottom:8px;">🔐</div>
+              <h3 style="font-size:1.15rem; margin-bottom:8px;">
+                Mua Ebook để đọc tiếp từ Trang 3
+              </h3>
+              <p style="font-size:0.88rem; opacity:0.85; margin-bottom:18px;">
+                Bạn đã đọc xong 2 trang miễn phí. Sở hữu vĩnh viễn <strong>"${book.title}"</strong> chỉ với <strong>${App.formatCurrency(book.ebookPrice)}</strong> để mở khóa toàn bộ ${book.chapters.length} trang.
+              </p>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-unlock-ebook">
+                  ⚡ Mua Ebook ngay (${App.formatCurrency(book.ebookPrice)})
+                </button>
+                <a href="book-detail.html?id=${book.id}" class="btn btn-outline-subtle btn-block">
+                  ← Quay lại thông tin sách
+                </a>
+              </div>
+            </div>
+          `;
+
+          const unlockBtn = document.getElementById('btn-unlock-ebook');
+          if (unlockBtn) {
+            unlockBtn.addEventListener('click', () => {
+              App.addToCart(book.id, 'ebook', 1);
+              window.location.href = 'checkout.html';
+            });
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      // Tự động lưu vị trí cuộn (scroll_position) + chương hiện tại cho từng user
+      let scrollSaveTimer = null;
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
+          scrollSaveTimer = setTimeout(() => {
+            App.saveReadingProgressToServer(book.id, currentChapterId, window.scrollY);
+          }, 450);
+        },
+        { passive: true }
+      );
+
+      // Hỗ trợ vuốt ngang trái/phải trên điện thoại để lật trang
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      stage.addEventListener('touchstart', (e) => {
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = e.changedTouches[0].clientY - swipeStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (dx < 0) goNextChapter();
+          else goPrevChapter();
+        }
+      }, { passive: true });
+
+      function goPrevChapter() {
+        const idx = book.chapters.findIndex((c) => c.id === currentChapterId);
+        if (idx > 0) renderChapter(book.chapters[idx - 1].id);
+      }
+
+      function goNextChapter() {
+        const idx = book.chapters.findIndex((c) => c.id === currentChapterId);
+        if (idx < book.chapters.length - 1) renderChapter(book.chapters[idx + 1].id);
+      }
+
+      chapterSelect.addEventListener('change', (e) => renderChapter(Number(e.target.value)));
+      prevBtn.addEventListener('click', goPrevChapter);
+      nextBtn.addEventListener('click', goNextChapter);
+      tapPrev.addEventListener('click', goPrevChapter);
+      tapNext.addEventListener('click', goNextChapter);
+
+      themeBtn.addEventListener('click', () => {
+        const nextIdx = (themes.indexOf(currentTheme) + 1) % themes.length;
+        applyReaderTheme(themes[nextIdx]);
+      });
+
+      document.getElementById('font-decrease').addEventListener('click', () => {
+        if (currentFontSize > 14) {
+          currentFontSize -= 2;
+          stage.style.fontSize = `${currentFontSize}px`;
+          App.saveReaderSettings({ theme: currentTheme, fontSize: currentFontSize });
+        }
+      });
+
+      document.getElementById('font-increase').addEventListener('click', () => {
+        if (currentFontSize < 26) {
+          currentFontSize += 2;
+          stage.style.fontSize = `${currentFontSize}px`;
+          App.saveReaderSettings({ theme: currentTheme, fontSize: currentFontSize });
+        }
+      });
+
+      renderChapter(currentChapterId);
+    });
+  </script>
+</body>
+</html>

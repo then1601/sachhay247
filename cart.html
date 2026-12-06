@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <title>Giỏ Hàng Của Bạn - SáchHay247</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <div class="subpage-top-bar">
+      <a href="index.html" class="btn btn-outline btn-sm btn-back-home">
+        ← Trở về trang chủ
+      </a>
+    </div>
+    <h1 class="page-title" style="margin-top:8px;">🛒 Giỏ Hàng Của Bạn</h1>
+    <div id="cart-page-content"></div>
+  </main>
+
+  <div id="cart-sticky-bar" class="sticky-checkout-bar" style="display:none;"></div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      App.renderHeader('cart');
+      App.renderFooter();
+
+      const contentEl = document.getElementById('cart-page-content');
+      const stickyBar = document.getElementById('cart-sticky-bar');
+
+      function renderCartPage() {
+        const summary = App.getCartSummary();
+
+        if (summary.items.length === 0) {
+          stickyBar.style.display = 'none';
+          App.renderHeader('cart', { hideTabBar: false });
+          contentEl.innerHTML = `
+            <div class="empty-state-box" style="margin-bottom:36px;">
+              <div style="font-size:3rem;">🛒</div>
+              <h2 style="font-size:1.2rem;">Giỏ hàng của bạn đang trống</h2>
+              <p style="color:var(--text-muted); font-size:0.88rem; max-width:280px;">
+                Hãy khám phá kho Sách giấy và Ebook chọn lọc tại SáchHay247 nhé!
+              </p>
+              <a href="index.html" class="btn btn-primary btn-lg" style="margin-top:6px;">Khám phá sách ngay</a>
+            </div>
+          `;
+          return;
+        }
+
+        // Hiện thanh thanh toán dính đáy trên trang giỏ hàng khi có sản phẩm
+        App.renderHeader('cart', { hideTabBar: true });
+        stickyBar.style.display = 'block';
+        stickyBar.innerHTML = `
+          <div class="sticky-checkout-inner">
+            <div class="sticky-total-box">
+              <span class="sticky-total-label">Tổng thanh toán (${summary.totalCount} sp)</span>
+              <span class="sticky-total-val">${App.formatCurrency(summary.total)}</span>
+            </div>
+            <a href="checkout.html" class="btn btn-primary btn-lg">
+              Thanh toán →
+            </a>
+          </div>
+        `;
+
+        // Thông báo phí vận chuyển thông minh
+        let shippingBanner = '';
+        if (summary.onlyEbook) {
+          shippingBanner = `
+            <div style="background:#faf5ff; border:1px solid #ddd6fe; color:#5b21b6; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:0.9rem;">
+              ⚡ <strong>Đơn hàng Ebook kỹ thuật số:</strong> Miễn phí vận chuyển (0đ) và kích hoạt đọc ngay sau khi thanh toán chuyển khoản.
+            </div>
+          `;
+        } else if (summary.hasPhysical && summary.physicalSubtotal < 300000) {
+          const remain = 300000 - summary.physicalSubtotal;
+          shippingBanner = `
+            <div style="background:#f0f9ff; border:1px solid #bae6fd; color:#0369a1; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:0.9rem;">
+              🚚 Mua thêm <strong>${App.formatCurrency(remain)}</strong> Sách giấy để được <strong>Miễn phí vận chuyển</strong> (hoặc dùng mã <code>FREESHIP</code>).
+            </div>
+          `;
+        } else if (summary.hasPhysical && summary.physicalSubtotal >= 300000) {
+          shippingBanner = `
+            <div style="background:var(--success-light); color:var(--success); padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:0.9rem; font-weight:600;">
+              🎉 Đơn Sách giấy của bạn đạt mốc từ 300.000đ — Đã được Miễn phí vận chuyển!
+            </div>
+          `;
+        }
+
+        contentEl.innerHTML = `
+          <div class="two-col-layout">
+            <!-- Danh sách sản phẩm trong giỏ -->
+            <div class="card-panel">
+              ${shippingBanner}
+
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--border);">
+                <strong>Sản phẩm đã chọn (${summary.items.length} dòng sản phẩm)</strong>
+                <button type="button" class="btn btn-danger-outline btn-sm" id="btn-clear-cart">
+                  Xóa toàn bộ giỏ
+                </button>
+              </div>
+
+              <div>
+                ${summary.items
+                  .map((item) => {
+                    const isEbook = item.format === 'ebook';
+                    return `
+                      <div class="cart-item">
+                        <a href="book-detail.html?id=${item.bookId}" class="cart-thumb" style="background:${item.coverGradient}; padding:${item.book.coverImage ? '0' : '6px'}; overflow:hidden;">
+                          ${
+                            item.book.coverImage
+                              ? `<img src="${item.book.coverImage}" alt="${item.title}" style="width:100%;height:100%;object-fit:cover;" />`
+                              : item.title
+                          }
+                        </a>
+
+                        <div>
+                          <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px; flex-wrap:wrap;">
+                            <span class="badge ${isEbook ? 'badge-ebook' : 'badge-physical'}">
+                              ${isEbook ? '⚡ Bản Ebook (Đọc online)' : '📦 Sách giấy (Giao hàng)'}
+                            </span>
+                            ${
+                              !isEbook
+                                ? `<span style="font-size:0.78rem; color:var(--text-muted);">Kho còn ${item.book.stock}</span>`
+                                : ''
+                            }
+                          </div>
+                          <a href="book-detail.html?id=${item.bookId}" style="font-weight:700; font-size:1.02rem; display:block;">
+                            ${item.title}
+                          </a>
+                          <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">
+                            Tác giả: ${item.author} • Đơn giá: <strong>${App.formatCurrency(item.unitPrice)}</strong>
+                          </div>
+
+                          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                            ${
+                              isEbook
+                                ? `<span style="font-size:0.82rem; background:#f3e8ff; color:#6d28d9; padding:4px 10px; border-radius:6px; font-weight:600;">
+                                    Số lượng: 1 bản (Kỹ thuật số)
+                                  </span>`
+                                : `
+                                  <div class="qty-control">
+                                    <button type="button" class="qty-btn btn-qty-change" data-id="${item.bookId}" data-format="physical" data-qty="${item.quantity - 1}">-</button>
+                                    <input type="text" class="qty-input" value="${item.quantity}" readonly />
+                                    <button type="button" class="qty-btn btn-qty-change" data-id="${item.bookId}" data-format="physical" data-qty="${item.quantity + 1}">+</button>
+                                  </div>
+                                `
+                            }
+
+                            <button
+                              type="button"
+                              class="btn btn-danger-outline btn-sm btn-remove-item"
+                              data-id="${item.bookId}"
+                              data-format="${item.format}"
+                            >
+                              Xóa
+                            </button>
+                          </div>
+                        </div>
+
+                        <div style="text-align:right; font-weight:800; font-size:1.05rem; color:var(--primary);">
+                          ${App.formatCurrency(item.lineTotal)}
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <!-- Cột phải: Tóm tắt đơn hàng & Mã giảm giá -->
+            <div class="card-panel">
+              <h3 style="font-size:1.2rem; margin-bottom:16px;">📋 Tóm tắt đơn hàng</h3>
+
+              <!-- Mã giảm giá -->
+              <div style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+                <label style="display:block; font-size:0.88rem; font-weight:600; margin-bottom:6px;">
+                  Mã ưu đãi / Giảm giá
+                </label>
+                <div style="display:flex; gap:8px;">
+                  <input
+                    type="text"
+                    id="coupon-input"
+                    class="form-control"
+                    placeholder="VD: WELCOME10"
+                    value="${summary.couponCode}"
+                    style="text-transform:uppercase;"
+                  />
+                  <button type="button" class="btn btn-outline" id="btn-apply-coupon">Áp dụng</button>
+                </div>
+
+                <!-- Chọn nhanh mã -->
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                  <button type="button" class="badge badge-warning quick-coupon" data-code="WELCOME10" style="border:none;cursor:pointer;">
+                    WELCOME10 (-10%)
+                  </button>
+                  <button type="button" class="badge badge-physical quick-coupon" data-code="SACH20" style="border:none;cursor:pointer;">
+                    SACH20 (-20k)
+                  </button>
+                  <button type="button" class="badge badge-success quick-coupon" data-code="FREESHIP" style="border:none;cursor:pointer;">
+                    FREESHIP
+                  </button>
+                </div>
+
+                ${
+                  summary.couponMessage
+                    ? `<div style="margin-top:8px; font-size:0.84rem; color:var(--success); display:flex; justify-content:space-between; align-items:center;">
+                        <span>✓ ${summary.couponMessage}</span>
+                        <button type="button" id="btn-remove-coupon" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:600;">Bỏ mã</button>
+                      </div>`
+                    : ''
+                }
+              </div>
+
+              <div class="summary-row">
+                <span style="color:var(--text-muted);">Tạm tính (${summary.totalCount} sản phẩm):</span>
+                <strong>${App.formatCurrency(summary.subtotal)}</strong>
+              </div>
+
+              <div class="summary-row">
+                <span style="color:var(--text-muted);">Phí vận chuyển:</span>
+                <strong>
+                  ${
+                    summary.onlyEbook
+                      ? '<span style="color:var(--success)">0đ (Ebook trực tuyến)</span>'
+                      : summary.shippingFee === 0
+                      ? '<span style="color:var(--success)">Miễn phí (0đ)</span>'
+                      : App.formatCurrency(summary.shippingFee)
+                  }
+                </strong>
+              </div>
+
+              ${
+                summary.discountAmount > 0
+                  ? `
+                <div class="summary-row" style="color:var(--success);">
+                  <span>Giảm giá voucher:</span>
+                  <strong>-${App.formatCurrency(summary.discountAmount)}</strong>
+                </div>
+              `
+                  : ''
+              }
+
+              <div class="summary-total">
+                <span>Tổng thanh toán:</span>
+                <span>${App.formatCurrency(summary.total)}</span>
+              </div>
+
+              <div style="margin-top:20px; display:flex; flex-direction:column; gap:10px;">
+                <a href="checkout.html" class="btn btn-primary btn-lg btn-block">
+                  Tiến hành thanh toán →
+                </a>
+                <a href="index.html" class="btn btn-outline btn-block">
+                  ← Tiếp tục chọn sách
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Sự kiện tăng/giảm số lượng
+        contentEl.querySelectorAll('.btn-qty-change').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const format = btn.getAttribute('data-format');
+            const qty = Number(btn.getAttribute('data-qty'));
+            App.updateCartItemQty(id, format, qty);
+            renderCartPage();
+          });
+        });
+
+        // Sự kiện xóa từng món
+        contentEl.querySelectorAll('.btn-remove-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const format = btn.getAttribute('data-format');
+            App.removeFromCart(id, format);
+            renderCartPage();
+          });
+        });
+
+        // Xóa toàn bộ giỏ
+        document.getElementById('btn-clear-cart').addEventListener('click', () => {
+          App.clearCart();
+          App.showToast('Đã làm trống giỏ hàng', 'success');
+          renderCartPage();
+        });
+
+        // Áp dụng mã giảm giá
+        const couponInput = document.getElementById('coupon-input');
+        document.getElementById('btn-apply-coupon').addEventListener('click', () => {
+          const res = App.applyCouponCode(couponInput.value);
+          if (res.ok) {
+            App.showToast(`Đã áp dụng mã giảm giá ${res.coupon.code}!`, 'success');
+          } else {
+            App.showToast(res.message, 'error');
+          }
+          renderCartPage();
+        });
+
+        contentEl.querySelectorAll('.quick-coupon').forEach((badge) => {
+          badge.addEventListener('click', () => {
+            const code = badge.getAttribute('data-code');
+            const res = App.applyCouponCode(code);
+            if (res.ok) {
+              App.showToast(`Đã áp dụng mã ${code}!`, 'success');
+              renderCartPage();
+            }
+          });
+        });
+
+        const removeCouponBtn = document.getElementById('btn-remove-coupon');
+        if (removeCouponBtn) {
+          removeCouponBtn.addEventListener('click', () => {
+            App.removeCouponCode();
+            renderCartPage();
+          });
+        }
+      }
+
+      renderCartPage();
+    });
+  </script>
+</body>
+</html>

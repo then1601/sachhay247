@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <title>Tủ Sách Ebook & Đơn Hàng - SáchHay247</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container" style="margin-bottom:48px;">
+    <div class="subpage-top-bar">
+      <a href="index.html" class="btn btn-outline btn-sm btn-back-home">
+        ← Trở về trang chủ
+      </a>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin:12px 0 20px;">
+      <div>
+        <h1 style="font-size:1.75rem; font-weight:800;">📖 Tủ Sách & Lịch Sử Đơn Hàng</h1>
+        <p id="user-greeting" style="color:var(--text-muted); font-size:0.92rem;"></p>
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn btn-primary" id="btn-tab-ebooks">
+          ⚡ Tủ sách Ebook của tôi
+        </button>
+        <button type="button" class="btn btn-outline" id="btn-tab-orders">
+          📦 Lịch sử đơn hàng
+        </button>
+      </div>
+    </div>
+
+    <!-- Khu vực 1: Tủ sách Ebook -->
+    <section id="section-ebooks"></section>
+
+    <!-- Khu vực 2: Lịch sử đơn hàng -->
+    <section id="section-orders" style="display:none;"></section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      App.renderHeader('library');
+      App.renderFooter();
+
+      const user = App.getCurrentUser();
+      const greetingEl = document.getElementById('user-greeting');
+      const secEbooks = document.getElementById('section-ebooks');
+      const secOrders = document.getElementById('section-orders');
+      const btnTabEbooks = document.getElementById('btn-tab-ebooks');
+      const btnTabOrders = document.getElementById('btn-tab-orders');
+
+      if (user) {
+        greetingEl.innerHTML = `Đang đăng nhập: <strong>${user.name}</strong> (${user.email})`;
+      } else {
+        greetingEl.innerHTML = `Bạn đang xem với tư cách Khách. <a href="auth.html?redirect=library.html" style="color:var(--primary);font-weight:700;">Đăng nhập ngay</a> để đồng bộ Tủ sách.`;
+      }
+
+      function switchTab(tabName) {
+        if (tabName === 'orders') {
+          secOrders.style.display = 'block';
+          secEbooks.style.display = 'none';
+          btnTabOrders.className = 'btn btn-primary';
+          btnTabEbooks.className = 'btn btn-outline';
+        } else {
+          secEbooks.style.display = 'block';
+          secOrders.style.display = 'none';
+          btnTabEbooks.className = 'btn btn-primary';
+          btnTabOrders.className = 'btn btn-outline';
+        }
+      }
+
+      btnTabEbooks.addEventListener('click', () => switchTab('ebooks'));
+      btnTabOrders.addEventListener('click', () => switchTab('orders'));
+
+      if (App.getQueryParam('tab') === 'orders') {
+        switchTab('orders');
+      }
+
+      // Render Tủ sách Ebook đã sở hữu
+      function renderOwnedEbooks() {
+        const ownedIds = App.getOwnedEbookIds();
+        const books = ownedIds.map((id) => App.getBookById(id)).filter(Boolean);
+
+        if (books.length === 0) {
+          secEbooks.innerHTML = `
+            <div class="card-panel" style="text-align:center; padding:48px 20px;">
+              <div style="font-size:3rem; margin-bottom:10px;">📚</div>
+              <h3>Bạn chưa sở hữu cuốn Ebook nào</h3>
+              <p style="color:var(--text-muted); margin:8px 0 20px;">
+                Khi mua bản Ebook và hoàn tất thanh toán, sách sẽ xuất hiện tại đây để bạn đọc toàn bộ các chương.
+              </p>
+              <a href="index.html" class="btn btn-primary">Khám phá Ebook ngay</a>
+            </div>
+          `;
+          return;
+        }
+
+        secEbooks.innerHTML = `
+          <div class="book-grid">
+            ${books
+              .map((book) => {
+                const progressChapter = App.getReadingProgress(book.id);
+                return `
+                  <a href="reader.html?id=${book.id}&chapter=${progressChapter}" class="book-card">
+                    <div class="book-cover-frame">
+                      <span class="owned-cover-pill">🔓 Trang ${progressChapter}/${book.chapters.length}</span>
+                      ${App.renderBookCoverHTML(book)}
+                    </div>
+                    <h3 class="book-card-title">${book.title}</h3>
+                    <div class="book-card-bottom">
+                      <span class="badge badge-success">📖 Đọc tiếp</span>
+                    </div>
+                  </a>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      }
+
+      // Render Lịch sử đơn hàng
+      function renderOrders() {
+        const orders = App.getUserOrders();
+
+        if (orders.length === 0) {
+          secOrders.innerHTML = `
+            <div class="card-panel" style="text-align:center; padding:48px 20px;">
+              <div style="font-size:3rem; margin-bottom:10px;">📦</div>
+              <h3>Chưa có đơn hàng nào</h3>
+              <p style="color:var(--text-muted); margin:8px 0 20px;">
+                Các đơn đặt Sách giấy và Ebook của bạn sẽ được lưu trữ chi tiết tại đây.
+              </p>
+              <a href="index.html" class="btn btn-primary">Mua sắm ngay</a>
+            </div>
+          `;
+          return;
+        }
+
+        secOrders.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:18px;">
+            ${orders
+              .map((order) => {
+                const isPaid = order.paymentStatus === 'paid';
+                const isAwaitingTransfer = order.paymentStatus === 'awaiting_transfer';
+                const isCodUnpaid = order.paymentStatus === 'cod_unpaid';
+
+                let statusBadge = '';
+                if (isPaid) {
+                  statusBadge = `<span class="badge badge-success">✓ Đã thanh toán</span>`;
+                } else if (isAwaitingTransfer) {
+                  statusBadge = `<span class="badge badge-warning">⏳ Chờ xác nhận chuyển khoản</span>`;
+                } else {
+                  statusBadge = `<span class="badge badge-physical">🚚 Thanh toán khi nhận hàng (COD)</span>`;
+                }
+
+                const dateStr = new Date(order.createdAt).toLocaleString('vi-VN');
+
+                return `
+                  <div class="card-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:14px;">
+                      <div>
+                        <strong style="font-size:1.08rem; color:var(--primary);">Mã đơn: #${order.id}</strong>
+                        <span style="font-size:0.84rem; color:var(--text-muted); margin-left:10px;">🕒 ${dateStr}</span>
+                      </div>
+                      <div style="display:flex; gap:8px; align-items:center;">
+                        ${statusBadge}
+                      </div>
+                    </div>
+
+                    <div style="margin-bottom:14px;">
+                      ${order.items
+                        .map(
+                          (item) => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed var(--border); font-size:0.92rem;">
+                          <div>
+                            <span class="badge ${item.format === 'ebook' ? 'badge-ebook' : 'badge-physical'}" style="margin-right:6px;">
+                              ${item.format === 'ebook' ? '⚡ Ebook' : '📦 Sách giấy'}
+                            </span>
+                            <strong>${item.title}</strong> × ${item.quantity}
+                            ${
+                              item.format === 'ebook' && isPaid
+                                ? `<a href="reader.html?id=${item.bookId}" style="margin-left:10px; color:var(--primary); font-weight:700; font-size:0.85rem;">[Đọc ngay →]</a>`
+                                : ''
+                            }
+                          </div>
+                          <strong>${App.formatCurrency(item.price * item.quantity)}</strong>
+                        </div>
+                      `
+                        )
+                        .join('')}
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; background:var(--bg); padding:12px 16px; border-radius:8px;">
+                      <div style="font-size:0.86rem; color:var(--text-muted); line-height:1.6;">
+                        <div>👤 Người nhận: <strong>${order.customerName}</strong> (${order.customerPhone})</div>
+                        <div>📍 Giao tới: ${order.shippingAddress}</div>
+                        <div>💳 Phương thức: <strong>${
+                          order.paymentMethod === 'bank_transfer'
+                            ? 'Chuyển khoản ngân hàng (QR)'
+                            : 'Thanh toán khi nhận hàng (COD)'
+                        }</strong></div>
+                      </div>
+
+                      <div style="text-align:right;">
+                        <div style="font-size:0.85rem; color:var(--text-muted);">
+                          Phí ship: ${App.formatCurrency(order.shippingFee)} | Giảm giá: -${App.formatCurrency(order.discount || 0)}
+                        </div>
+                        <div style="font-size:1.2rem; font-weight:800; color:var(--primary); margin:4px 0 8px;">
+                          Tổng tiền: ${App.formatCurrency(order.total)}
+                        </div>
+
+                        ${
+                          isAwaitingTransfer
+                            ? `
+                          <button type="button" class="btn btn-primary btn-sm btn-pay-qr" data-order-id="${order.id}">
+                            📲 Quét QR & Xác nhận chuyển khoản
+                          </button>
+                        `
+                            : ''
+                        }
+
+                        ${
+                          isCodUnpaid
+                            ? `
+                          <button type="button" class="btn btn-success btn-sm btn-complete-cod" data-order-id="${order.id}">
+                            ✓ Giả lập: Đã nhận sách & Thanh toán COD
+                          </button>
+                        `
+                            : ''
+                        }
+                      </div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+
+        // Gắn sự kiện mở lại QR cho đơn chờ chuyển khoản
+        secOrders.querySelectorAll('.btn-pay-qr').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const orderId = btn.getAttribute('data-order-id');
+            const foundOrder = orders.find((o) => o.id === orderId);
+            if (!foundOrder) return;
+            App.openBankTransferModal(foundOrder, () => {
+              App.renderHeader('library');
+              renderOwnedEbooks();
+              renderOrders();
+            });
+          });
+        });
+
+        // Gắn sự kiện giả lập hoàn tất nhận hàng COD
+        secOrders.querySelectorAll('.btn-complete-cod').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const orderId = btn.getAttribute('data-order-id');
+            const res = App.confirmOrderPaid(orderId);
+            if (res.ok) {
+              App.showToast(`Đơn hàng #${orderId} đã hoàn tất giao hàng & thu tiền COD!`, 'success');
+              App.renderHeader('library');
+              renderOwnedEbooks();
+              renderOrders();
+            }
+          });
+        });
+      }
+
+      renderOwnedEbooks();
+      renderOrders();
+    });
+  </script>
+</body>
+</html>

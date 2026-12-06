@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <title>Thông Tin & Chính Sách Minh Họa - SáchHay247</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container" style="margin-bottom:32px;">
+    <div class="subpage-top-bar">
+      <a href="index.html" class="btn btn-outline-subtle btn-sm">
+        ← Trở về trang chủ
+      </a>
+    </div>
+
+    <!-- Thanh chuyển nhanh giữa các mục thông tin & chính sách minh họa -->
+    <div id="info-topic-chips" class="category-chips-scroll" style="margin-bottom:14px;" role="tablist" aria-label="Các mục thông tin"></div>
+
+    <article class="card-panel" id="info-article" style="max-width:780px; margin:0 auto;"></article>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      App.renderHeader('');
+      App.renderFooter();
+
+      const chipsEl = document.getElementById('info-topic-chips');
+      const articleEl = document.getElementById('info-article');
+
+      const TOPICS = {
+        about: {
+          label: 'Giới thiệu',
+          title: 'Giới thiệu dự án SáchHay247',
+          render: (cfg) => `
+            <p><strong>SáchHay247</strong> là sản phẩm mẫu (MVP) thuộc học phần <strong>Khởi nghiệp</strong> tại <strong>${cfg.SCHOOL_NAME}</strong> (${cfg.FACULTY_NAME}) — năm <strong>${cfg.PROJECT_YEAR}</strong>.</p>
+            <p>Website mô phỏng mô hình kết hợp đọc thử trực tuyến các tác phẩm thuộc phạm vi công cộng (Public Domain), sở hữu Ebook đọc trên trình duyệt và đặt sách giấy minh họa.</p>
+            <p>Liên hệ nhóm thực hiện <strong>Nhóm ${cfg.TEAM_NAME}</strong> qua email: <a href="mailto:${cfg.TEAM_EMAIL}" style="color:var(--primary);font-weight:700;">${cfg.TEAM_EMAIL}</a>.</p>
+          `
+        },
+        terms: {
+          label: 'Điều khoản sử dụng',
+          title: 'Điều khoản sử dụng (Minh họa)',
+          render: () => `
+            <p>Trang web này là <strong>sản phẩm demo phục vụ học tập</strong>, không phát sinh giao dịch mua bán thương mại hay thu tiền thật.</p>
+            <p>Người dùng có thể tạo tài khoản thử nghiệm, đọc thử 2 trang đầu của mỗi cuốn sách và trải nghiệm quy trình giỏ hàng — thanh toán mô phỏng trên hệ thống.</p>
+            <p>Nội dung văn bản đọc thử được trích xuất từ nguồn hợp pháp thuộc phạm vi công cộng (Wikisource / Project Gutenberg) hoặc văn bản minh họa học thuật.</p>
+          `
+        },
+        privacy: {
+          label: 'Chính sách bảo mật',
+          title: 'Chính sách bảo mật (Minh họa)',
+          render: () => `
+            <p>Đây là <strong>chính sách bảo mật minh họa</strong> cho bài tập học phần. Vui lòng không nhập mật khẩu thật dùng chung với các dịch vụ cá nhân quan trọng hoặc thông tin thẻ ngân hàng thật.</p>
+            <p>Trong phạm vi bản demo kỹ thuật, mật khẩu tài khoản thử nghiệm được băm bằng thuật toán <code>bcrypt</code> trước khi lưu trữ và chỉ dùng để mô phỏng tính năng đồng bộ Tủ sách Ebook.</p>
+          `
+        },
+        return: {
+          label: 'Chính sách đổi trả',
+          title: 'Chính sách đổi trả (Minh họa)',
+          render: () => `
+            <p>Đây là <strong>chính sách đổi trả minh họa</strong> cho mô hình khởi nghiệp nhà sách trực tuyến:</p>
+            <ul style="padding-left:18px; list-style:disc; display:flex; flex-direction:column; gap:6px;">
+              <li><strong>Sách giấy (mô phỏng)</strong>: Minh họa quy trình hỗ trợ đổi mới trong 7 ngày nếu sách bị lỗi in ấn, thiếu trang hoặc hư hỏng trong quá trình vận chuyển.</li>
+              <li><strong>Ebook kỹ thuật số (mô phỏng)</strong>: Sau khi mở khóa toàn văn trong Tủ sách, sản phẩm số không áp dụng hoàn trả trừ trường hợp lỗi dữ liệu hệ thống.</li>
+            </ul>
+          `
+        },
+        shipping: {
+          label: 'Vận chuyển',
+          title: 'Chính sách vận chuyển (Minh họa)',
+          render: () => `
+            <p>Đây là <strong>chính sách vận chuyển minh họa</strong> được áp dụng trong công thức tính giỏ hàng của bản demo:</p>
+            <ul style="padding-left:18px; list-style:disc; display:flex; flex-direction:column; gap:6px;">
+              <li><strong>Đơn chỉ gồm Ebook</strong>: Phí vận chuyển <code>0đ</code>, mở khóa trực tuyến ngay sau bước xác nhận thanh toán mô phỏng.</li>
+              <li><strong>Đơn có Sách giấy dưới 300.000đ</strong>: Phí vận chuyển minh họa <code>30.000đ</code> (hoặc miễn phí khi áp mã demo <code>FREESHIP</code>).</li>
+              <li><strong>Đơn có Sách giấy từ 300.000đ trở lên</strong>: Tự động miễn phí vận chuyển (<code>0đ</code>).</li>
+            </ul>
+          `
+        },
+        payment: {
+          label: 'Hướng dẫn thanh toán',
+          title: 'Hướng dẫn thanh toán (Minh họa)',
+          render: () => `
+            <p>Đây là <strong>hướng dẫn thanh toán minh họa</strong> — ứng dụng không kết nối cổng thu tiền thật. Hiện bản demo mô phỏng đúng 2 phương thức:</p>
+            <ul style="padding-left:18px; list-style:disc; display:flex; flex-direction:column; gap:6px;">
+              <li><strong>Thanh toán khi nhận hàng (COD)</strong>: Chỉ áp dụng khi giỏ hàng có Sách giấy; người dùng bấm nút mô phỏng nhận hàng trong lịch sử đơn để hoàn tất.</li>
+              <li><strong>Chuyển khoản mã QR (Mô phỏng)</strong>: Áp dụng cho cả Ebook và Sách giấy; hệ thống hiển thị khung QR minh họa để người thử nghiệm bấm nút <em>"Tôi đã chuyển khoản"</em> nhằm kiểm thử luồng mở khóa Ebook tự động.</li>
+            </ul>
+          `
+        }
+      };
+
+      let currentTopic = App.getQueryParam('topic') || 'about';
+      if (!TOPICS[currentTopic]) currentTopic = 'about';
+
+      function renderPage() {
+        const cfg = App.getPublicConfig();
+        const item = TOPICS[currentTopic];
+        document.title = `${item.title} - SáchHay247`;
+
+        chipsEl.innerHTML = Object.keys(TOPICS)
+          .map(
+            (key) => `
+            <button type="button" class="category-chip ${key === currentTopic ? 'active' : ''}" data-topic="${key}">
+              ${TOPICS[key].label}
+            </button>
+          `
+          )
+          .join('');
+
+        articleEl.innerHTML = `
+          <div style="background:var(--primary-light); border:1px solid var(--primary-border); color:var(--text); padding:10px 14px; border-radius:var(--radius-sm); font-size:0.84rem; margin-bottom:16px;">
+            🎓 <strong>Lưu ý học thuật:</strong> Đây là nội dung/chính sách minh họa thuộc bài tập học phần Khởi nghiệp (${cfg.SCHOOL_NAME} — ${cfg.PROJECT_YEAR}), không phải cam kết thương mại thực tế.
+          </div>
+          <h1 class="font-serif" style="font-size:1.38rem; font-weight:700; margin-bottom:12px;">${item.title}</h1>
+          <div style="display:flex; flex-direction:column; gap:12px; font-size:0.94rem; line-height:1.7;">
+            ${item.render(cfg)}
+          </div>
+        `;
+
+        chipsEl.querySelectorAll('.category-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentTopic = btn.getAttribute('data-topic');
+            const nextUrl = `info.html?topic=${encodeURIComponent(currentTopic)}`;
+            window.history.replaceState(null, '', nextUrl);
+            renderPage();
+          });
+        });
+      }
+
+      renderPage();
+      await App.loadPublicConfig();
+      renderPage();
+    });
+  </script>
+</body>
+</html>
