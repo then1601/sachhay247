@@ -32,15 +32,62 @@
     return { ...PUBLIC_RUNTIME_CONFIG };
   }
 
+  const BACKEND_FLAG_KEY = 'wbs_has_backend';
+  let backendAvailableMemory = null;
+
+  function isKnownStaticOnlyHost() {
+    if (typeof window === 'undefined' || !window.location) return true;
+    const { protocol, hostname, port } = window.location;
+    if (protocol === 'file:') return true;
+    // GitHub Pages hoặc VS Code Live Server tĩnh không có backend /api/*
+    if (hostname && hostname.endsWith('.github.io')) return true;
+    if (port === '5500' || port === '5501' || port === '5502') return true;
+    return false;
+  }
+
+  function isBackendAvailable() {
+    if (isKnownStaticOnlyHost()) return false;
+    if (backendAvailableMemory !== null) return backendAvailableMemory;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        const cached = sessionStorage.getItem(BACKEND_FLAG_KEY);
+        if (cached === '0') return false;
+        if (cached === '1') return true;
+      }
+    } catch {}
+    return true;
+  }
+
+  function setBackendAvailable(val) {
+    backendAvailableMemory = Boolean(val);
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(BACKEND_FLAG_KEY, val ? '1' : '0');
+      }
+    } catch {}
+  }
+
   let publicConfigPromise = null;
   function loadPublicConfig() {
     if (publicConfigPromise) return publicConfigPromise;
-    if (typeof window === 'undefined' || !window.location || window.location.protocol === 'file:') {
+    if (!isBackendAvailable()) {
       publicConfigPromise = Promise.resolve(PUBLIC_RUNTIME_CONFIG);
       return publicConfigPromise;
     }
     publicConfigPromise = fetch('/api/public-config')
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!r.ok) {
+          if (r.status === 404 || r.status === 405) setBackendAvailable(false);
+          return null;
+        }
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) {
+          setBackendAvailable(false);
+          return null;
+        }
+        setBackendAvailable(true);
+        return r.json();
+      })
       .then((cfg) => {
         if (!cfg) return PUBLIC_RUNTIME_CONFIG;
         PUBLIC_RUNTIME_CONFIG = { ...PUBLIC_RUNTIME_CONFIG, ...cfg };
@@ -54,7 +101,10 @@
         }
         return PUBLIC_RUNTIME_CONFIG;
       })
-      .catch(() => PUBLIC_RUNTIME_CONFIG);
+      .catch(() => {
+        setBackendAvailable(false);
+        return PUBLIC_RUNTIME_CONFIG;
+      });
     return publicConfigPromise;
   }
 
@@ -508,7 +558,7 @@
   }
 
   async function fetchBooksFromServer() {
-    if (window.location.protocol === 'file:') return null;
+    if (!isBackendAvailable()) return null;
     try {
       const res = await fetch('/api/books', {
         headers: getAuthHeaders()
@@ -528,7 +578,7 @@
   }
 
   async function fetchBookByIdFromServer(bookId) {
-    if (window.location.protocol === 'file:') return null;
+    if (!isBackendAvailable()) return null;
     try {
       const res = await fetch(`/api/books/${encodeURIComponent(bookId)}`, {
         headers: getAuthHeaders()
@@ -548,7 +598,7 @@
 
   // API đọc thử qua Signed URL HMAC-SHA256 (hạn 10 phút) + kiểm tra quyền ở SERVER
   async function fetchChapterFromServer(bookId, chapterIndex) {
-    if (window.location.protocol === 'file:') return null;
+    if (!isBackendAvailable()) return null;
     try {
       const signRes = await fetch(
         `/books/${encodeURIComponent(bookId)}/chapters/${encodeURIComponent(chapterIndex)}/sign`,
@@ -574,7 +624,7 @@
 
   async function getReadingProgressFromServer(bookId) {
     const localState = getReadingState(bookId);
-    if (window.location.protocol === 'file:') return localState;
+    if (!isBackendAvailable()) return localState;
     try {
       const res = await fetch(`/api/reading-progress/${encodeURIComponent(bookId)}`, {
         headers: { 'x-user-id': getCurrentUserId() }
@@ -594,7 +644,7 @@
 
   async function saveReadingProgressToServer(bookId, chapterIndex, scrollPosition = 0) {
     saveReadingProgress(bookId, chapterIndex, scrollPosition);
-    if (window.location.protocol === 'file:') return;
+    if (!isBackendAvailable()) return;
     try {
       await fetch(`/api/reading-progress/${encodeURIComponent(bookId)}`, {
         method: 'PUT',
@@ -1002,64 +1052,82 @@
     return { ok: true, user: found };
   }
 
-  // Đăng ký qua Backend API (bcrypt + JWT), fallback localStorage nếu mở file://
+  // Đăng ký qua Backend API (bcrypt + JWT), tự động fallback localStorage nếu chạy trên static host (GitHub Pages / Live Server)
   async function registerUserAsync({ name, email, phone, password, address }) {
-    if (window.location.protocol !== 'file:') {
+    await loadPublicConfig();
+    if (isBackendAvailable()) {
       try {
         const res = await fetch('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, phone, password, address })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          return { ok: false, message: data.message || 'Đăng ký thất bại!' };
+        if (res.status === 404 || res.status === 405 || res.status >= 502) {
+          setBackendAvailable(false);
+        } else {
+          const data = await res.json().catch(() => null);
+          if (!data) {
+            setBackendAvailable(false);
+          } else {
+            if (!res.ok || !data.ok) {
+              return { ok: false, message: data.message || 'Đăng ký thất bại!' };
+            }
+            if (data.token) localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
+            if (data.user) localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(data.user));
+            return { ok: true, user: data.user, token: data.token };
+          }
         }
-        if (data.token) localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
-        if (data.user) localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(data.user));
-        return { ok: true, user: data.user, token: data.token };
       } catch {
-        // Fallback local nếu server không phản hồi
+        setBackendAvailable(false);
       }
     }
     return registerUser({ name, email, phone, password, address });
   }
 
-  // Đăng nhập qua Backend API (bcrypt + JWT + đồng bộ tủ sách), fallback localStorage nếu mở file://
+  // Đăng nhập qua Backend API (bcrypt + JWT + đồng bộ tủ sách), tự động fallback localStorage nếu chạy trên static host
   async function loginUserAsync(email, password) {
-    if (window.location.protocol !== 'file:') {
+    await loadPublicConfig();
+    if (isBackendAvailable()) {
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          return { ok: false, message: data.message || 'Email hoặc mật khẩu không chính xác!' };
-        }
-        if (data.token) localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
-        if (data.user) localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(data.user));
-
-        // Đồng bộ danh sách Ebook đã sở hữu từ server về local
-        try {
-          const libRes = await fetch('/api/library', { headers: getAuthHeaders() });
-          if (libRes.ok) {
-            const libData = await libRes.json();
-            if (Array.isArray(libData.bookIds) && libData.bookIds.length > 0) {
-              const map = getOwnedEbooksMap();
-              const merged = new Set([...(map[data.user.id] || []), ...libData.bookIds]);
-              map[data.user.id] = Array.from(merged);
-              localStorage.setItem(STORAGE_KEYS.OWNED_EBOOKS, JSON.stringify(map));
+        if (res.status === 404 || res.status === 405 || res.status >= 502) {
+          setBackendAvailable(false);
+        } else {
+          const data = await res.json().catch(() => null);
+          if (!data) {
+            setBackendAvailable(false);
+          } else {
+            if (!res.ok || !data.ok) {
+              return { ok: false, message: data.message || 'Email hoặc mật khẩu không chính xác!' };
             }
-          }
-        } catch {
-          // Bỏ qua lỗi mạng phụ
-        }
+            if (data.token) localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, data.token);
+            if (data.user) localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(data.user));
 
-        return { ok: true, user: data.user, token: data.token };
+            // Đồng bộ danh sách Ebook đã sở hữu từ server về local
+            try {
+              const libRes = await fetch('/api/library', { headers: getAuthHeaders() });
+              if (libRes.ok) {
+                const libData = await libRes.json();
+                if (Array.isArray(libData.bookIds) && libData.bookIds.length > 0) {
+                  const map = getOwnedEbooksMap();
+                  const merged = new Set([...(map[data.user.id] || []), ...libData.bookIds]);
+                  map[data.user.id] = Array.from(merged);
+                  localStorage.setItem(STORAGE_KEYS.OWNED_EBOOKS, JSON.stringify(map));
+                }
+              }
+            } catch {
+              // Bỏ qua lỗi mạng phụ
+            }
+
+            return { ok: true, user: data.user, token: data.token };
+          }
+        }
       } catch {
-        // Fallback local nếu server không phản hồi
+        setBackendAvailable(false);
       }
     }
     return loginUser(email, password);
@@ -1099,7 +1167,7 @@
     localStorage.setItem(STORAGE_KEYS.OWNED_EBOOKS, JSON.stringify(map));
 
     // Đồng bộ quyền sở hữu lên Backend Server (user_library)
-    if (window.location.protocol !== 'file:' && Array.isArray(bookIds) && bookIds.length > 0) {
+    if (isBackendAvailable() && Array.isArray(bookIds) && bookIds.length > 0) {
       fetch('/api/library/unlock', {
         method: 'POST',
         headers: {

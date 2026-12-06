@@ -1,23 +1,11 @@
 // ============================================================================
 // Cấu hình công khai phía Client (KHÔNG chứa secret)
-// Tự động đọc biến công khai (tiền tố VITE_) từ /api/public-config trên server.
+// Nếu chạy cùng backend Express (npm start), js/app.js sẽ tự động nạp từ /api/public-config.
 // ============================================================================
-window.SUPABASE_CONFIG = {
+window.SUPABASE_CONFIG = window.SUPABASE_CONFIG || {
   URL: '',
   ANON_KEY: ''
 };
-
-if (typeof window !== 'undefined' && window.location && window.location.protocol !== 'file:') {
-  fetch('/api/public-config')
-    .then((r) => (r.ok ? r.json() : null))
-    .then((cfg) => {
-      if (!cfg) return;
-      window.PUBLIC_APP_CONFIG = cfg;
-      if (cfg.SUPABASE_URL) window.SUPABASE_CONFIG.URL = cfg.SUPABASE_URL;
-      if (cfg.SUPABASE_ANON_KEY) window.SUPABASE_CONFIG.ANON_KEY = cfg.SUPABASE_ANON_KEY;
-    })
-    .catch(() => {});
-}
 
 (function () {
   function isConfigured() {

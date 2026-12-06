@@ -236,6 +236,37 @@ describe('Unit Tests — Nghiệp vụ SáchHay247 (js/app.js)', () => {
     assert.equal(state.chapterIndex, 2);
     assert.equal(state.scrollPosition, 480);
   });
+
+  it('Static Host Fallback (GitHub Pages / Live Server trả 404/405): registerUserAsync & loginUserAsync tự fallback mượt mà', async () => {
+    const { sandbox } = createAppSandbox();
+    sandbox.window.location = {
+      protocol: 'https:',
+      hostname: 'then1601.github.io',
+      port: '',
+      search: '',
+      href: 'https://then1601.github.io/sachhay247/auth.html'
+    };
+    sandbox.fetch = async () => ({
+      ok: false,
+      status: 405,
+      headers: { get: () => 'text/html' },
+      json: async () => { throw new Error('Not JSON'); }
+    });
+
+    const reg = await sandbox.window.App.registerUserAsync({
+      name: 'Static User',
+      email: 'static@gmail.com',
+      phone: '0901112222',
+      password: 'password123',
+      address: 'TP.HCM'
+    });
+    assert.equal(reg.ok, true);
+    assert.equal(reg.user.email, 'static@gmail.com');
+
+    const login = await sandbox.window.App.loginUserAsync('static@gmail.com', 'password123');
+    assert.equal(login.ok, true);
+    assert.equal(login.user.name, 'Static User');
+  });
 });
 
 describe('Unit Tests — Toàn vẹn Database SQLite (data/sachhay247.db)', () => {
