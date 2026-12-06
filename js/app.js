@@ -976,14 +976,15 @@
     }
   }
 
-  // Helper tạo HTML bìa sách (Lazy-loading + width/height cố định chống nhảy layout CLS)
+  // Helper tạo HTML bìa sách (Lazy-loading + width/height cố định + đường dẫn tương đối tương thích GitHub Pages subfolder)
   function renderBookCoverHTML(book) {
     if (!book) return '';
     if (book.coverImage) {
+      const resolvedCover = String(book.coverImage).replace(/^\/+public\/covers\//, 'public/covers/');
       return `
         <div class="book-cover-art has-image" style="background: ${book.coverGradient};">
           <img
-            src="${book.coverImage}"
+            src="${resolvedCover}"
             alt="${book.title.replace(/"/g, '&quot;')}"
             class="book-cover-img"
             width="200"
